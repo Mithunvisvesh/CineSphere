@@ -1,195 +1,88 @@
-// Predefined credentials
-const predefinedUsers = {
-    "FreemiumUser": { email: "freemium@example.com", password: "Freemium@123", role: "FreemiumUser", age: 12, upiID:'free@ybl' },
-    "PremiumUser": { email: "premium@example.com", password: "Premium@123", role: "PremiumUser", age: 20, upiID:'prem@ybl' },
-    "Admin": { email: "admin@example.com", password: "Admin@123", role: "Admin", age: 25, upiID:'adm@ybl' }
-};
+// Login and registration. The back end checks everything again and decides the role.
 
-// Login function
-function login(event) {
-    event.preventDefault();
-    const usernameInput = document.getElementById("login-username");
-    const emailInput = document.getElementById("login-email");
-    const passwordInput = document.getElementById("login-password");
+function showMessage(text, isGood = false) {
     const message = document.getElementById("toggleText");
-
-    const username = usernameInput.value;
-    const email = emailInput.value;
-    const password = passwordInput.value;
-
-    const usernameRegex = /^[a-zA-Z0-9_ ]{3,15}$/; // Allows letters, numbers, underscores, and spaces
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Simple email validation regex
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+])[A-Za-z\d!@#$%^&*()_+]{8,}$/;
-
-    if (username && email && password) {
-        if (!predefinedUsers[username]) {
-            message.style.color = "red";
-            message.textContent = "Username not found.";
-        } 
-        else if (!usernameRegex.test(username)) {
-            message.style.color = "red";
-            message.textContent = "Please enter valid username credential.";
-        }
-        else if (predefinedUsers[username].email !== email) {
-            message.style.color = "red";
-            message.textContent = "Email doesn't match the username.";
-        }
-        else if (!emailRegex.test(email)) {
-            message.textContent = "Please enter valid email credential.";
-        }
-        else if (predefinedUsers[username].password !== password) {
-            message.style.color = "red";
-            message.textContent = "Incorrect password.";
-        }
-        else if (!passwordRegex.test(password)) {
-            message.style.color = "red";
-            message.textContent = "Please enter valid password credential.";
-        }
-        else {
-            message.style.color = "green";
-            message.textContent = "Login successful !";
-
-            const user = {
-                username: username,
-                password: password,
-                role: predefinedUsers[username].role,
-                age: predefinedUsers[username].age,
-                upiID: predefinedUsers[username].upiID
-            };
-
-            localStorage.setItem("user", JSON.stringify(user));
-
-            setTimeout(function() {
-                window.location.href = "main.html"; // redirect after delay
-            }, 1500); 
-            usernameInput.value = "";
-            emailInput.value = "";
-            passwordInput.value = "";
-        }
-    } 
-    else {
-        message.textContent = "Please fill in all fields.";
-    }
-    
+    message.style.color = isGood ? "green" : "red";
+    message.textContent = text;
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-    const dobInput = document.getElementById("register-date");
+// Runs a form's work once at a time, showing what went wrong
+async function submitForm(event, work) {
+    event.preventDefault();
+    const button = event.target.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+        await work();
+    } catch (error) {
+        showMessage(error.message);
+        button.disabled = false;
+    }
+}
 
-    // Calculate max date (3 years ago from today)
-    // Calculate min date (70 years ago from today)
-    const today = new Date();
-    const maxDate = new Date(today.getFullYear() - 3, today.getMonth(), today.getDate());
-    const minDate = new Date(today.getFullYear() - 70, today.getMonth(), today.getDate());
+function login(event) {
+    return submitForm(event, async () => {
+        const email = document.getElementById("login-email").value.trim();
+        const password = document.getElementById("login-password").value;
+        if (!email || !password) throw new Error("Please fill in all fields.");
 
+        const { token } = await CineSphere.api("session", { method: "POST", body: { email, password } });
+        CineSphere.setToken(token);
+        showMessage("Login successful !", true);
+        CineSphere.go("main.html");
+    });
+}
 
-    // Format it as yyyy-mm-dd
-    const formattedDate = maxDate.toISOString().split("T")[0];
-    const formattedMinDate = minDate.toISOString().split("T")[0];
+function register(event) {
+    return submitForm(event, async () => {
+        const username = document.getElementById("register-username").value.trim();
+        const email = document.getElementById("register-email").value.trim();
+        const dob = document.getElementById("register-date").value;
+        const password = document.getElementById("register-password").value;
+        const confirmPassword = document.getElementById("confirm-password").value;
+        const plan = document.getElementById("register-plan").value;
 
+        const usernameRegex = /^[a-zA-Z0-9_ ]{3,15}$/; // Allows letters, numbers, underscores, and spaces
 
-    dobInput.setAttribute("max", formattedDate);
-    dobInput.setAttribute("min", formattedMinDate);
+        if (!username || !email || !dob || !password || !confirmPassword || !plan) {
+            throw new Error("Please fill in all fields.");
+        }
+        if (!usernameRegex.test(username)) {
+            throw new Error("Username must be 3 to 15 letters, numbers, underscores or spaces.");
+        }
+        if (password !== confirmPassword) throw new Error("Passwords do not match!");
 
+        const { token, account } = await CineSphere.api("consumers/register", { method: "POST", body: { email, password, dob } });
+        CineSphere.setToken(token);
+        CineSphere.saveFor(account.email, { username });
+
+        const isPremium = plan === "Premium";
+        showMessage(isPremium ? "Registered! Directing to payment page!" : "Registered successfully!", true);
+        CineSphere.go(isPremium ? "payment.html" : "main.html");
+    });
+}
+
+// Coming back with the Back button can bring the page back with its button still off
+window.addEventListener("pageshow", () => {
+    document.querySelector("button[type=submit]").disabled = false;
 });
 
+window.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("login-form")?.addEventListener("submit", login);
+    document.getElementById("register-form")?.addEventListener("submit", register);
 
-// Register function
-function register(event) {
-    event.preventDefault();
-    const usernameInput = document.getElementById("register-username");
-    const emailInput = document.getElementById("register-email");
-    const passwordInput = document.getElementById("register-password");
-    const confirmPasswordInput = document.getElementById("confirm-password");
-    const planInput = document.getElementById("register-plan");
-    const message = document.getElementById("toggleText");
-
-    const username = usernameInput.value;
-    const email = emailInput.value;
-    const password = passwordInput.value;
-    const confirmPassword = confirmPasswordInput.value;
-    const plan = planInput.value;
-
-
-    const usernameRegex = /^[a-zA-Z0-9_ ]{3,15}$/; // Allows letters, numbers, underscores, and spaces
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Simple email validation regex
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+])[A-Za-z\d!@#$%^&*()_+]{8,}$/;
-
+    // Between 3 and 70 years old, as the back end requires
     const dobInput = document.getElementById("register-date");
-    const dob = new Date(dobInput.value);
+    if (!dobInput) return;
+
+    // The plan chosen on the home page
+    const plan = new URLSearchParams(window.location.search).get("plan");
+    if (["Freemium", "Premium"].includes(plan)) document.getElementById("register-plan").value = plan;
+
     const today = new Date();
-    let age = today.getFullYear() - dob.getFullYear();
-    const monthDiff = today.getMonth() - dob.getMonth();
-
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-        age--;
-    }
-    else if (isNaN(age) || age < 3 || age > 70) {
-        message.style.color = "red";
-        message.textContent = "Your age must be between 3 and 70 years to register.";
-        return;
-    }    
-    
-
-    if (username && email && password && confirmPassword && plan) {
-        if (password !== confirmPassword) {
-            message.style.color = "red";
-            message.textContent = "Passwords do not match!";
-        }
-        else if (!usernameRegex.test(username)) {
-            message.style.color = "red";
-            message.textContent = "Please enter valid username credential.";
-        }
-        else if (!emailRegex.test(email)) {
-            message.style.color = "red";
-            message.textContent = "Please enter valid email credential.";
-        }
-        else if (!passwordRegex.test(password)) {
-            message.style.color = "red";
-            message.textContent = "Please enter valid password credential.";
-        }
-        else if (plan !== "Freemium" && plan !== "Premium") {
-            message.style.color = "red";
-            message.textContent = "Please select a valid plan.";
-        }
-        else {
-            if (plan === "Freemium") {
-                message.style.color = "green";
-                message.textContent = "Registered successfully!";
-            }
-            else {
-                message.style.color = "green";
-                message.textContent = "Directing to payment page!";
-            }
-
-            const redirectURL = plan === "Premium" ? "payment.html" : "main.html";
-
-            const user = {
-                username: username,
-                password: password,
-                role: plan==="Premium" ? null : "FreemiumUser",
-                age: age,
-                upiID: null
-            };
-
-            localStorage.setItem("user", JSON.stringify(user));
-
-            setTimeout(function() {
-                window.location.href = redirectURL; // redirect after delay
-            }, 1500);
-
-            usernameInput.value = "";
-            emailInput.value = "";
-            passwordInput.value = "";
-            confirmPasswordInput.value = "";
-            planInput.value = "";
-        }
-    } 
-    else {
-        message.style.color = "red";
-        message.textContent = "Please fill in all fields.";
-    }
-}
-
-
-
+    const day = (yearsAgo, daysLater = 0) => {
+        const date = new Date(today.getFullYear() - yearsAgo, today.getMonth(), today.getDate() + daysLater);
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    };
+    dobInput.max = day(3);
+    dobInput.min = day(71, 1);
+});

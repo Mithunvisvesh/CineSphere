@@ -4,6 +4,7 @@
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>CineSphere – Your Ultimate Movie Discovery Hub</title>
+            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300..800&family=Funnel+Sans:wght@300..800&family=Poppins:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
             <link rel="stylesheet" href="indexStyles.css">
             <script src = "indexScript.js"></script>
             <link rel="shortcut icon" href="./main logo favicon img/new_trial.png" type="image/x-icon">
@@ -47,6 +48,16 @@
             </nav>
             
             <div class="hero" id = "bannerlist">
+                <!-- Shown until the trending movies arrive, or if they cannot be loaded -->
+                <div class="overlay active" style="background-image: url('background_images/collage1.jpg')">
+                    <div class="hero-content">
+                        <img src = "Logo/cinesphere-high-resolution-logo-nobg_updated.png" alt = "CineSphere">
+                        <h2>Your Ultimate Movie Guide</h2>
+                        <p> Explore trending movies, watch trailers, and find where to watch your favorites—all in one place. </p>
+                        <a href="login.html" data-signed-in="main.html">Login</a>
+                        <a href="register.html" data-signed-in="">Register</a>
+                    </div>
+                </div>
             </div>
 
             
@@ -89,22 +100,23 @@
                 <h2> Contact<br> Us </h2>
             </div>
             <section id="ContactUsForm">
-                    <form>
+                    <form id="contactForm">
                         <label for="name">Name </label><br><br>
-                        <input type="text" placeholder="Your Name"  required>
+                        <input type="text" id="name" placeholder="Your Name"  required>
                         <br><br>
 
                         <label for="email">Email </label>
                         <br>
                         <br>
-                        <input type="email" placeholder="Your Email" required>
+                        <input type="email" id="email" placeholder="Your Email" required>
                         <br><br>
 
                         <label for="message">Your Message! </label>
                         <br><br>
-                        <textarea placeholder="Your Message" required></textarea>
+                        <textarea id="message" placeholder="Your Message" required></textarea>
                         <br><br>
                         <button type="submit"> Send </button>
+                        <p id="contactMessage" role="status"></p>
                     </form>
                 </section>
                 </div>
@@ -122,6 +134,7 @@
                         <li>Watch on your laptop, TV, phone and tablet</li>
                         <li>Limited access to movies and TV shows</li>
                     </ul>
+                    <a class="plan-button" href="register.html?plan=Freemium" data-signed-in="">Choose Basic</a>
                 </div>
 
                 <div class="plan-card recommended" data-plan="premium">
@@ -132,8 +145,9 @@
                         <li>Full HD available</li>
                         <li>2 screens at a time</li>
                         <li>Watch on your laptop, TV, phone and tablet</li>
-                        <li>Full acess to movies and TV shows</li>
+                        <li>Full access to movies and TV shows</li>
                     </ul>
+                    <a class="plan-button" href="register.html?plan=Premium" data-signed-in="payment.html">Choose Premium</a>
                 </div>
             </div>
         </div>
@@ -184,15 +198,9 @@
                 </div>
             
                 <div class="footer-bottom">
-                    <div class="legal-links">
-                        <a href="#">Terms of Service</a> |
-                        <a href="#">Privacy Policy</a>
-                    </div>
                     <p>&copy; 2025, CineSphere. All rights reserved.</p>
                 </div>
             </footer>
-            <script src = "indexScript.js"></script>
-            <script src="script.js"></script>
 
         </body>
         </html>

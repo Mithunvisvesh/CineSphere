@@ -1,10 +1,3 @@
-function menuToggle() {
-    const toggleMenu = document.querySelector('.menu');
-    toggleMenu.classList.toggle('active');
-  }
-
-
-  
 const API_KEY = `a5aa087bd3eea2461f282368e175c38f`; // <-- Replace with your TMDB API key
 const API_URL = `https://api.themoviedb.org/3/trending/movie/week?api_key=${API_KEY}`;
         
@@ -15,31 +8,36 @@ document.addEventListener("DOMContentLoaded", () => {
   .catch(err => console.error("API fetch error:", err));
 
   document.getElementById('next').onclick = function(){
-    const widthItem = document.querySelector('.item').offsetWidth;
+    const widthItem = document.querySelector('.item')?.offsetWidth || 0;
     document.getElementById('formList').scrollLeft += widthItem;
   };
   document.getElementById('prev').onclick = function(){
-    const widthItem = document.querySelector('.item').offsetWidth;
+    const widthItem = document.querySelector('.item')?.offsetWidth || 0;
     document.getElementById('formList').scrollLeft -= widthItem;
     };
 });
+
+// TMDB's texts are written by its users, so they are never used as HTML
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 function populateCarousel(movies) {
 const list = document.getElementById('list');
 list.innerHTML = ''; // clear existing items
 
 movies.forEach(movie => {
-const item = document.createElement('div');
+const item = document.createElement('a');
 item.className = 'item';
+item.href = `https://www.themoviedb.org/movie/${encodeURIComponent(movie.id)}`;
+item.target = '_blank';
+item.rel = 'noopener';
 
 item.innerHTML = `
-                  <img src="https://image.tmdb.org/t/p/w300${movie.poster_path}" class="avatar">
+                  <img src="https://image.tmdb.org/t/p/w300${escapeHtml(movie.poster_path)}" class="avatar">
                   <div class="content">
                     <table width="100%" cellspacing="0">
-                      <tr><td>Title</td><td>${movie.title}</td></tr>
-                      <tr><td>Rating</td><td>${movie.vote_average}</td></tr>
-                      <tr><td>Lang</td><td>${movie.original_language.toUpperCase()}</td></tr>
-                      <tr><td colspan="2" class="nameGroup" style="color: #D4AC0D;">Premium</td></tr>
+                      <tr><td>Title</td><td>${escapeHtml(movie.title)}</td></tr>
+                      <tr><td>Rating</td><td>${escapeHtml(movie.vote_average)}</td></tr>
+                      <tr><td>Lang</td><td>${escapeHtml(movie.original_language).toUpperCase()}</td></tr>
                     </table>
                   </div>
                 `;
@@ -58,14 +56,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function populateBanners(movies) {
   const bannerlist = document.getElementById('bannerlist');
-  bannerlist.innerHTML = '';
-
   const validMovies = movies.filter(movie => movie.backdrop_path);
+  if (validMovies.length === 0) return;
+  bannerlist.innerHTML = '';
 
   validMovies.forEach(movie => {
     const overlay = document.createElement('div');
     overlay.className = 'overlay';
-    overlay.style.backgroundImage = `url('https://image.tmdb.org/t/p/w1280${movie.backdrop_path}')`;
+    overlay.style.backgroundImage = `url('https://image.tmdb.org/t/p/w1280${encodeURI(movie.backdrop_path)}')`;
     bannerlist.appendChild(overlay);
     overlay.innerHTML=`<div class="hero-content">
 
@@ -73,12 +71,13 @@ function populateBanners(movies) {
             <h2>Your Ultimate Movie Guide</h2><!--Explore, Find, Watch.-->
             
             <p> Explore trending movies, watch trailers, and find where to watch your favorites—all in one place. </p>
-            <a href="login.html" target="_blank">Login</a>
-            <a href="register.html" target="_blank">Register</a>
+            <a href="login.html" data-signed-in="main.html">Login</a>
+            <a href="register.html" data-signed-in="">Register</a>
         </div>`;
   });
+  greetSignedIn();
 
-  if (validMovies.length > 1) startBannerSlideshow();
+  startBannerSlideshow();
 }
 
 function startBannerSlideshow() {
@@ -93,6 +92,28 @@ function startBannerSlideshow() {
     banners[current].classList.add('active');
   }, 4000); // 5-second interval
 }
+
+// Nothing receives the contact form, so say so instead of losing the message
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('contactForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    document.getElementById('contactMessage').textContent = 'This is a student demo: messages are not sent anywhere.';
+  });
+});
+
+// Someone who is logged in goes on to the movies, not to the login page again
+function greetSignedIn() {
+  if (!localStorage.getItem('cinesphere:token')) return;
+  document.querySelectorAll('[data-signed-in]').forEach((link) => {
+    if (!link.dataset.signedIn) return link.remove();
+    link.href = link.dataset.signedIn;
+    if (link.textContent === 'Login') link.textContent = 'Go to the movies';
+  });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  greetSignedIn();
+  document.querySelectorAll('.Hammenu a').forEach((link) => link.addEventListener('click', hideHamMenu));
+});
 
 function showHamMenu() {
   document.querySelector('.Hammenu').classList.add('show');

@@ -5,93 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CineSphere</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/header.css">
+    <script src="js/app.js" data-page="consumer" data-scripts="payment.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="shortcut icon" href="./main logo favicon img/new_trial.png" type="image/x-icon">
 </head>
 <body>
-    <nav class="navbar" style="padding-bottom: 15px;padding-top: 15px;border-bottom-width: 0px;height: 70px;">
-        <div class="nav-container">
-            <div class="nav-left">
-                <div class="logo">
-                    <a href="./index.html">
-                        <img src="Logo/cinesphere-high-resolution-logo-transparent_updated.png" alt="CineSphere Logo">
-                    </a>
-                </div>
-            </div>
-        </div>
-    </nav>
-
     <main>
         
         <section class="payment-form">
-            <h1>Pay with UPI</h1>
+            <h1>Get Premium</h1>
             <br>
-            <p class="subtitle">Your membership starts as soon as payment is completed.</p>
+            <p class="subtitle">This is a demo: no money is taken and no payment details are needed.</p>
             
             <div class="selected-plan">
                 <h3>Premium Plan</h3>
                 <div class="price">₹649/month</div>
             </div>
 
-            <div class="payment-methods">
-                <div class="method-tabs">
-                    <button class="method-tab active" data-method="upi">UPI</button>
-                </div>
+            <p id="payment-message" role="status" style="min-height: 1.5em; margin-bottom: 10px;"></p>
+            <button type="button" id="payButton" class="submit-btn">Activate Premium (demo payment)</button>
 
-                <div class="method-content" id="upi-method">
-                    <div class="upi-options">
-                        <div class="upi-option selected" data-option="id">
-                            <div class="upi-icon">📱</div>
-                            <div class="upi-label">UPI ID</div>
-                        </div>
-                        <div class="upi-option" data-option="qr">
-                            <div class="upi-icon">🔳</div>
-                            <div class="upi-label">QR Code</div>
-                        </div>
-                    </div>
-
-                    <form id="upiForm">
-                        <div class="form-group upi-id-group">
-                            <label for="upiId">Enter your UPI ID</label>
-                            <input type="text" id="upiId" placeholder="yourname@upi">
-                            <p class="hint">e.g. yourname@oksbi, yourmobilenumber@ybl</p>
-                        </div>
-
-                        <div class="form-group qr-group" style="display: none;">
-                            <div class="qr-code-placeholder">
-                                <div class="qr-code">
-                                    <!-- In a real app, this would be generated dynamically -->
-                                    <div class="qr-image" id="qrcode"></div>
-                                    <p class="qr-amount">Amount: ₹649</p>
-                                </div>
-                                <p class="hint">Scan this QR code with any UPI app to pay</p>
-                            </div>
-                        </div>
-
-                        <div class="form-group checkbox-group">
-                            <input type="checkbox" id="saveUpi" checked>
-                            <label for="saveUpi">Save this UPI ID for faster payments</label>
-                        </div>
-
-                        <div class="form-group">
-                            <p id = "upi-message" style="color: red"> </p>
-                            <br>
-                            <button onclick ="pay()" type="submit" class="submit-btn">Pay Now</button>
-                        </div>
-                        
-                    </form>
-                </div>
-
-            </div>
-
-            <p class="secure-message">
-                <span class="lock-icon">🔒</span> Your payments are secure and encrypted
-            </p>
+            <p class="secure-message"><a href="main.html">Maybe later</a></p>
         </section>
     </main>
 
-    <script src="payment.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 </body>
 </html>

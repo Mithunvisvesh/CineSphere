@@ -1,450 +1,169 @@
-// Helper function to calculate age from date of birth
-function calculateAge(birthDate) {
-  if (!birthDate) return null;
-  
-  const today = new Date();
-  const birthDateObj = new Date(birthDate);
-  let age = today.getFullYear() - birthDateObj.getFullYear();
-  const monthDiff = today.getMonth() - birthDateObj.getMonth();
-  
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDateObj.getDate())) {
-    age--;
-  }
-  
-  return age;
-}
+// profile/script.js
+// Account settings. The password is saved by the server; the rest is remembered in this browser for this account.
+const user = CineSphere.user;
+const element = (id) => document.getElementById(id);
 
-// Load user data from localStorage or create default user
-const user = JSON.parse(localStorage.getItem('user')) || {
-  username: 'Demo',
-  password: 'admin123',
-  email: 'demo@example.com',
-  phone: '+1 (123) 456-7890',
-  dateOfBirth: '',
-  role: 'Admin',
-  age: null,
-  upiID: 'demo@ybl',
-  bio: '',
-  language: 'English',
-  profileImage: 'https://i.pinimg.com/736x/65/74/9e/65749e1d2b9201b7a299b4370b3d01ca.jpg',
-  gender: '',
-  movieGenre: '',
-  moviePassion: 3,
+// Saved name -> the form field that shows it
+const FIELDS = {
+  username: 'username', bio: 'bio', language: 'language', gender: 'gender', movieGenre: 'movieGenre',
+  moviePassion: 'moviePassion', twitter: 'twitter', facebook: 'facebook', instagram: 'instagram'
 };
+const DEFAULTS = { username: user.name || user.email.split('@')[0], language: 'English', moviePassion: '3' };
+const profileImg = element('profileImg');
+const fileInput = element('profilePic');
+const defaultImage = CineSphere.defaultPicture;
+let newImage = null; // null: unchanged, '': back to the default
 
-// Calculate initial age if dateOfBirth exists
-if (user.dateOfBirth) {
-  user.age = calculateAge(user.dateOfBirth);
+$('.toast').toast({ delay: 3000, autohide: true });
+function showSuccessMessage(message) {
+  $('#successToastMessage').text(message);
+  $('#successToast').toast('show');
+}
+function showErrorMessage(message) {
+  $('#errorToastMessage').text(message);
+  $('#errorToast').toast('show');
 }
 
-// Initialize the page when DOM is loaded
-document.addEventListener('DOMContentLoaded', function() {
-  // Initialize toasts
-  $('#successToast').toast({ delay: 3000, autohide: true });
-  $('#errorToast').toast({ delay: 3000, autohide: true });
-  $('#successToast').toast('hide');
-  $('#errorToast').toast('hide');
+const showPassion = () => {
+  const value = Number(element('moviePassion').value);
+  element('passionLevel').textContent = '★'.repeat(value) + '☆'.repeat(5 - value);
+};
+element('moviePassion').addEventListener('input', showPassion);
 
-  // Get DOM elements
-  const usernameInput = document.getElementById('username');
-  const bioTextarea = document.getElementById('bio');
-  const languageSelect = document.getElementById('language');
-  const profileImg = document.getElementById('profileImg');
-  const fileInput = document.getElementById('profilePic');
-  const resetBtn = document.getElementById('rs');
-  const saveBtn = document.getElementById('s1');
-  const cancelBtn = document.getElementById('c1');
-  const currentEmail = document.getElementById('currentEmail');
-  const currentPhone = document.getElementById('currentPhone');
-  const dateInput = document.getElementById('dateInput');
-  const genderSelect = document.getElementById('gender');
-  const movieGenreSelect = document.getElementById('movieGenre');
-  const moviePassionInput = document.getElementById('moviePassion');
-  const passionLevel = document.getElementById('passionLevel');
+// Puts the saved values in the form
+function fillForm() {
+  for (const [name, id] of Object.entries(FIELDS)) element(id).value = CineSphere.saved(name, DEFAULTS[name] ?? '');
+  element('currentDob').textContent = user.dob ? new Date(`${user.dob}T00:00`).toLocaleDateString('en-GB') : 'Not known';
+  element('currentEmail').textContent = user.email;
+  element('currentPhone').textContent = CineSphere.saved('phone', '') || 'Not added';
+  profileImg.src = CineSphere.saved('profileImage', '') || defaultImage;
+  fileInput.value = '';
+  newImage = null;
+  showPassion();
+}
 
-  // Set max date to today for date picker
-  dateInput.max = new Date().toISOString().split('T')[0];
+if (user.role === 'Admin') element('dobGroup').hidden = true; // admins have no date of birth
+fillForm();
 
-  // Pre-fill form fields with user data
-  usernameInput.value = user.username;
-  bioTextarea.value = user.bio;
-  languageSelect.value = user.language;
-  currentEmail.textContent = user.email;
-  currentPhone.textContent = user.phone;
-  dateInput.value = user.dateOfBirth;
-  genderSelect.value = user.gender;
-  movieGenreSelect.value = user.movieGenre;
-  moviePassionInput.value = user.moviePassion;
-  passionLevel.textContent = '★'.repeat(user.moviePassion) + '☆'.repeat(5-user.moviePassion);
-
-  // Set profile image
-  profileImg.src = user.profileImage || 'https://i.pinimg.com/736x/65/74/9e/65749e1d2b9201b7a299b4370b3d01ca.jpg';
-
-  // Track changes
-  let changesMade = false;
-
-  // Field change handlers with specific messages
-  function handleFieldChange(fieldName, newValue, oldValue, successMessage) {
-    if (newValue !== oldValue) {
-      user[fieldName] = newValue;
-      localStorage.setItem('user', JSON.stringify(user));
-      showSuccessMessage(successMessage);
-      changesMade = true;
-      return true;
-    }
-    return false;
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  const problem = !['image/jpeg', 'image/png', 'image/gif'].includes(file.type) ? 'Only JPG, PNG, or GIF images are allowed'
+    : file.size > 800 * 1024 ? 'Image must be smaller than 800KB' : null;
+  if (problem) {
+    fileInput.value = '';
+    return showErrorMessage(problem);
   }
-
- // Date of birth change handler
-dateInput.addEventListener('change', function() {
-  const selectedDate = new Date(this.value);
-  const today = new Date();
-  
-  if (selectedDate > today) {
-    showErrorMessage('Date of birth cannot be in the future');
-    this.value = user.dateOfBirth || '';
-    return;
-  }
-  
-  const newDate = this.value;
-  if (handleFieldChange('dateOfBirth', newDate, user.dateOfBirth, 'Date of birth updated successfully!')) {
-    const newAge = calculateAge(newDate);
-    if (newAge !== user.age) {
-      user.age = newAge;
-      localStorage.setItem('user', JSON.stringify(user));
-      // Show age in the toast message
-      showSuccessMessage(`Date of birth updated successfully! You are now ${newAge} years old.`);
-    }
-  }
+  const reader = new FileReader();
+  reader.onload = () => { newImage = reader.result; profileImg.src = newImage; };
+  reader.onerror = () => showErrorMessage('Error reading image file');
+  reader.readAsDataURL(file);
+});
+element('rs').addEventListener('click', () => {
+  newImage = '';
+  profileImg.src = defaultImage;
+  fileInput.value = '';
 });
 
-  // Gender select handler
-  genderSelect.addEventListener('change', function() {
-    handleFieldChange('gender', this.value, user.gender, 'Gender updated successfully!');
-  });
-
-  // Language select handler
-  languageSelect.addEventListener('change', function() {
-    handleFieldChange('language', this.value, user.language, 'Language preference updated successfully!');
-  });
-
-  // Movie genre select handler
-  movieGenreSelect.addEventListener('change', function() {
-    handleFieldChange('movieGenre', this.value, user.movieGenre, 'Favorite movie genre updated successfully!');
-  });
-
-  // Movie passion rating handler
-  moviePassionInput.addEventListener('input', function() {
-    if (handleFieldChange('moviePassion', this.value, user.moviePassion, 'Movie passion rating updated successfully!')) {
-      passionLevel.textContent = '★'.repeat(this.value) + '☆'.repeat(5-this.value);
-    }
-  });
-
-  // Bio textarea handler
-  bioTextarea.addEventListener('change', function() {
-    handleFieldChange('bio', this.value, user.bio, 'Bio updated successfully!');
-  });
-
-  // Username input handler
-  usernameInput.addEventListener('change', function() {
-    const newUsername = this.value.trim();
-    
-    if (!newUsername) {
-      showErrorMessage('Username cannot be empty');
-      this.value = user.username;
-      return;
-    }
-    
-    if (newUsername.length < 3) {
-      showErrorMessage('Username must be at least 3 characters');
-      this.value = user.username;
-      return;
-    }
-
-    handleFieldChange('username', newUsername, user.username, 'Username updated successfully!');
-  });
-
-  // File upload handler
-  fileInput.addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
-    const maxSize = 800 * 1024;
-    
-    if (!file) return;
-    
-    if (!validTypes.includes(file.type)) {
-      showErrorMessage('Only JPG, PNG, or GIF images are allowed');
-      this.value = '';
-      return;
-    }
-    
-    if (file.size > maxSize) {
-      showErrorMessage('Image must be smaller than 800KB');
-      this.value = '';
-      return;
-    }
-    
-    const reader = new FileReader();
-    reader.onload = function(event) {
-      if (handleFieldChange('profileImage', event.target.result, user.profileImage, 'Profile image uploaded successfully!')) {
-        profileImg.src = event.target.result;
-      }
-    };
-    reader.onerror = function() {
-      showErrorMessage('Error reading image file');
-      this.value = '';
-    };
-    reader.readAsDataURL(file);
-  });
-
-  // Reset button handler
-  resetBtn.addEventListener('click', function() {
-    const defaultImage = './images/Rowan Atkinson.jpeg';
-    if (handleFieldChange('profileImage', '', user.profileImage, 'Profile image reset to default')) {
-      profileImg.src = defaultImage;
-      fileInput.value = '';
-    }
-  });
-
-  // Save button handler (now primarily for validation)
-  saveBtn.addEventListener('click', function() {
-    if (!changesMade) {
-      showSuccessMessage('No changes to save');
-      return;
-    }
+element('s1').addEventListener('click', () => {
+  const values = Object.fromEntries(Object.entries(FIELDS).map(([name, id]) => [name, element(id).value.trim()]));
+  // A name made from the email may not follow the rule; only a new one has to
+  if (values.username !== CineSphere.saved('username', DEFAULTS.username) && !/^[a-zA-Z0-9_ ]{3,15}$/.test(values.username)) {
+    return showErrorMessage('Username must be 3 to 15 letters, numbers, underscores or spaces');
+  }
+  try {
+    if (newImage !== null) values.profileImage = newImage;
+    if (!CineSphere.saveFor(user.email, values)) throw new Error('This browser has no room left. Try a smaller picture.');
+    newImage = null;
     showSuccessMessage('All changes saved successfully!');
-    changesMade = false;
-  });
-
-  // Cancel button handler
-  cancelBtn.addEventListener('click', function() {
-    if (changesMade) {
-      usernameInput.value = user.username;
-      bioTextarea.value = user.bio;
-      languageSelect.value = user.language;
-      dateInput.value = user.dateOfBirth;
-      genderSelect.value = user.gender;
-      movieGenreSelect.value = user.movieGenre;
-      moviePassionInput.value = user.moviePassion;
-      passionLevel.textContent = '★'.repeat(user.moviePassion) + '☆'.repeat(5-user.moviePassion);
-      profileImg.src = user.profileImage || 'https://i.pinimg.com/736x/65/74/9e/65749e1d2b9201b7a299b4370b3d01ca.jpg';
-      fileInput.value = '';
-      showSuccessMessage('Changes discarded');
-      changesMade = false;
-    }
-  });
-
-  // Toast functions
-  window.showSuccessMessage = function(message) {
-    $('#successToastMessage').text(message);
-    $('#successToast').toast('show');
-  };
-  
-  window.showErrorMessage = function(message) {
-    $('#errorToastMessage').text(message);
-    $('#errorToast').toast('show');
-  };
-
-  // Close toasts when clicking the close button
-  $('.toast .close').on('click', function() {
-    $(this).closest('.toast').toast('hide');
-  });
-
-  // Modal functions
-  window.openModal = function(modalId) {
-    document.getElementById(modalId).style.display = 'block';
-  };
-
-  window.closeModal = function(modalId) {
-    document.getElementById(modalId).style.display = 'none';
-    // Clear any messages when closing
-    const messageElement = document.getElementById(modalId.replace('Modal', 'Message'));
-    if (messageElement) messageElement.textContent = '';
-  };
-
-  // Close modals when clicking outside
-  window.onclick = function(event) {
-    if (event.target.className === 'modal-custom') {
-      event.target.style.display = 'none';
-    }
-  };
-
-  // Toggle password visibility
-  document.querySelectorAll('.toggle-password').forEach(button => {
-    button.addEventListener('click', function() {
-      const input = this.closest('.input-group').querySelector('input');
-      const icon = this.querySelector('i');
-      
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-      } else {
-        input.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-      }
-    });
-  });
-
-  // Password strength indicator
-  const newPasswordInput = document.getElementById('newPassword');
-  if (newPasswordInput) {
-    newPasswordInput.addEventListener('input', function() {
-      const strength = checkPasswordStrength(this.value);
-      const strengthElement = document.getElementById('passwordStrength');
-      
-      if (strengthElement) {
-        strengthElement.textContent = strength.message;
-        strengthElement.style.color = strength.color;
-      }
-    });
-  }
-
-  // Handle password save
-  window.handlePasswordSave = function(event) {
-    event.preventDefault();
-    
-    const currentPassword = document.getElementById('currentPassword').value;
-    const newPassword = document.getElementById('newPassword').value;
-    const confirmPassword = document.getElementById('confirmPassword').value;
-    const messageElement = document.getElementById('passwordMessage');
-    
-    // Validate current password
-    if (currentPassword !== user.password) {
-      messageElement.textContent = 'Current password is incorrect';
-      messageElement.style.color = 'red';
-      return false;
-    }
-    
-    // Validate new password
-    if (newPassword.length < 8) {
-      messageElement.textContent = 'Password must be at least 8 characters';
-      messageElement.style.color = 'red';
-      return false;
-    }
-    
-    // Check if passwords match
-    if (newPassword !== confirmPassword) {
-      messageElement.textContent = 'Passwords do not match';
-      messageElement.style.color = 'red';
-      return false;
-    }
-    
-    // Save new password
-    user.password = newPassword;
-    localStorage.setItem('user', JSON.stringify(user));
-    
-    // Show success message
-    messageElement.textContent = 'Password changed successfully!';
-    messageElement.style.color = 'green';
-    
-    // Clear fields
-    document.getElementById('currentPassword').value = '';
-    document.getElementById('newPassword').value = '';
-    document.getElementById('confirmPassword').value = '';
-    
-    // Close modal after delay
-    setTimeout(() => {
-      closeModal('passwordModal');
-    }, 1500);
-    
-    return false;
-  };
-
-  // Handle email save
-  window.handleSave = function(event, inputId, messageId) {
-    event.preventDefault();
-    
-    const inputElement = document.getElementById(inputId);
-    const messageElement = document.getElementById(messageId);
-    const newValue = inputElement.value.trim();
-    
-    // Basic validation
-    if (!newValue) {
-      messageElement.textContent = 'Field cannot be empty';
-      messageElement.style.color = 'red';
-      return false;
-    }
-    
-    // Special validation for email
-    if (inputId === 'emailInput') {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(newValue)) {
-        messageElement.textContent = 'Please enter a valid email address';
-        messageElement.style.color = 'red';
-        return false;
-      }
-    }
-    
-    // Special validation for phone
-    if (inputId === 'phoneInput') {
-      if (!/^\d*$/.test(newValue)) {
-        messageElement.textContent = 'Phone number must contain only digits';
-        messageElement.style.color = 'red';
-        return false;
-      }
-      if (newValue.length < 10) {
-        messageElement.textContent = 'Phone number must be at least 10 digits';
-        messageElement.style.color = 'red';
-        return false;
-      }
-      if (newValue.length >10) {
-        messageElement.textContent = 'Phone number cannot be more than 10 digits';
-        messageElement.style.color = 'red';
-        return false;
-      }
-    }
-    
-    // Update the value
-    if (inputId === 'emailInput') {
-      user.email = newValue;
-      currentEmail.textContent = newValue;
-    } else if (inputId === 'phoneInput') {
-      user.phone = newValue;
-      currentPhone.textContent = newValue;
-    }
-    
-    localStorage.setItem('user', JSON.stringify(user));
-    
-    // Show success message
-    messageElement.textContent = 'Changes saved successfully!';
-    messageElement.style.color = 'green';
-    
-    // Clear field and close modal after delay
-    setTimeout(() => {
-      inputElement.value = '';
-      closeModal(inputId.replace('Input', 'Modal'));
-    }, 1500);
-    
-    return false;
-  };
-
-  // Password strength checker
-  function checkPasswordStrength(password) {
-    if (!password) return { message: '', color: '' };
-    
-    const hasLower = /[a-z]/.test(password);
-    const hasUpper = /[A-Z]/.test(password);
-    const hasNumber = /\d/.test(password);
-    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-    const length = password.length;
-    
-    let strength = 0;
-    if (length >= 8) strength++;
-    if (length >= 12) strength++;
-    if (hasLower && hasUpper) strength++;
-    if (hasNumber) strength++;
-    if (hasSpecial) strength++;
-    
-    if (strength <= 2) return { message: 'Weak password', color: 'red' };
-    if (strength <= 3) return { message: 'Moderate password', color: 'orange' };
-    return { message: 'Strong password', color: 'green' };
+  } catch (error) {
+    showErrorMessage(error.message);
   }
 });
-
-// Star rating system
-document.getElementById('moviePassion').addEventListener('input', function() {
-  const stars = '★'.repeat(this.value) + '☆'.repeat(5-this.value);
-  document.getElementById('passionLevel').textContent = stars;
+element('c1').addEventListener('click', () => {
+  fillForm();
+  showSuccessMessage('Changes discarded');
 });
+document.querySelectorAll('.tab-content form').forEach((form) => form.addEventListener('submit', (event) => event.preventDefault()));
+
+element('forgetBtn').addEventListener('click', () => {
+  if (!window.confirm('Remove your picture, phone number, watchlist, ratings and other saved details from this browser? This cannot be undone.')) return;
+  CineSphere.forgetAccount();
+  window.location.reload();
+});
+
+// --- Pop-ups ---
+function openModal(modalId) {
+  element(modalId).showModal();
+}
+function closeModal(modalId) {
+  element(modalId).close();
+}
+document.querySelectorAll('.modal-custom').forEach((modal) => {
+  modal.addEventListener('click', (event) => { if (event.target === modal) modal.close(); });
+  modal.addEventListener('close', () => {
+    modal.querySelector('form').reset();
+    modal.querySelector('.modal-message').textContent = '';
+    element('passwordStrength').textContent = '';
+  });
+});
+
+document.querySelectorAll('.toggle-password').forEach((button) => {
+  button.addEventListener('click', () => {
+    const input = button.closest('.input-group').querySelector('input');
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    button.querySelector('i').className = isHidden ? 'fa fa-eye-slash' : 'fa fa-eye';
+  });
+});
+
+element('newPassword').addEventListener('input', (event) => {
+  const { message, color } = checkPasswordStrength(event.target.value);
+  element('passwordStrength').textContent = message;
+  element('passwordStrength').style.color = color;
+});
+
+function checkPasswordStrength(password) {
+  if (!password) return { message: '', color: '' };
+  const strength = [
+    password.length >= 8, password.length >= 12, /[a-z]/.test(password) && /[A-Z]/.test(password),
+    /\d/.test(password), /[!@#$%^&*()_+]/.test(password)
+  ].filter(Boolean).length;
+  if (strength <= 2) return { message: 'Weak password', color: 'red' };
+  if (strength <= 3) return { message: 'Moderate password', color: '#a65b00' };
+  return { message: 'Strong password', color: 'green' };
+}
+
+function showIn(messageId, text, isGood) {
+  element(messageId).textContent = text;
+  element(messageId).style.color = isGood ? 'green' : 'red';
+}
+
+async function handlePasswordSave(event) {
+  event.preventDefault();
+  const currentPassword = element('currentPassword').value;
+  const newPassword = element('newPassword').value;
+  if (newPassword !== element('confirmPassword').value) return showIn('passwordMessage', 'Passwords do not match', false);
+
+  const button = element('savePasswordBtn');
+  button.disabled = true;
+  try {
+    await CineSphere.api('session/password', { method: 'PUT', body: { currentPassword, newPassword } });
+    closeModal('passwordModal');
+    showSuccessMessage('Password changed successfully!');
+  } catch (error) {
+    showIn('passwordMessage', error.message, false);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function handlePhoneSave(event) {
+  event.preventDefault();
+  const phone = element('phoneInput').value.trim();
+  if (!/^\d{10}$/.test(phone)) return showIn('phoneMessage', 'Phone number must be 10 digits', false);
+  if (!CineSphere.save('phone', phone)) return showIn('phoneMessage', 'This browser has no room left to save it', false);
+  element('currentPhone').textContent = phone;
+  closeModal('phoneModal');
+  showSuccessMessage('Phone number saved!');
+}

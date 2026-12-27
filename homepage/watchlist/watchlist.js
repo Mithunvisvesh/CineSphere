@@ -1,510 +1,126 @@
-// Load user data from localStorage or create default user
-const user = JSON.parse(localStorage.getItem('user')) || {
-    username: 'Demo',
-    password: 'admin123',
-    email: 'demo@example.com',
-    phone: '+1 (123) 456-7890',
-    dateOfBirth: '',
-    role: 'Admin',
-    age: 25,
-    upiID: 'demo@ybl',
-    bio: '',
-    language: 'English',
-    profileImage: 'https://i.pinimg.com/736x/65/74/9e/65749e1d2b9201b7a299b4370b3d01ca.jpg',
-    gender: '',
-    movieGenre: '',
-    moviePassion: 3,
-};
+// watchlist.js
+// The titles this account saved, kept in this browser. Loaded by js/app.js once
+// the user is known.
+const user = CineSphere.user;
+const { escapeHtml } = CineSphere;
 
+let movies = []; // everything in the database
 
-
-document.addEventListener("DOMContentLoaded", () => {
-    // Update username in the profile dropdown
-    const usernameElement = document.getElementById('username');
-    if (usernameElement) {
-        usernameElement.innerHTML = `${user.username} <br><span>${user.role}</span>`;
-    }
-    
-    // Set age-appropriate default genres in search
-    setDefaultGenresBasedOnAge();
-    
-    // Initialize search functionality
-    initSearch();
-});
-
-// Set profile pictures
-  const defaultProfilePic = "https://i.pinimg.com/736x/65/74/9e/65749e1d2b9201b7a299b4370b3d01ca.jpg";
-  const mainpic = document.getElementById("mainpic");
-  const navProfilePic = document.querySelector(".profile img");
-  
-  if (mainpic) mainpic.src = user.profileImage || defaultProfilePic;
-  if (navProfilePic) navProfilePic.src = user.profileImage || defaultProfilePic;
-
-const watchlist = document.getElementById("watchlist");
-const movieSelect = document.getElementById("movieSelect");
-
-const moviesByGenre = {
-    Disney: [
-        { img: '../posters/Disney1.png', title:'Frozen', rating:8.5, lang:'EN', isPremium:false, link:'./MD/frozen.html', genre: 'Animation, Musical', year: 2013 },
-        { img: '../posters/Disney2.png', title:'Toy Story', rating:9.3, lang:'EN', isPremium:true, link:'./MD/toyStory.html', genre: 'Animation, Adventure', year: 1995 },
-        { img: '../posters/Disney3.png', title:'The Lion King', rating:8.1, lang:'EN', isPremium:true, link:'./MD/TlKing.html', genre: 'Animation, Drama', year: 1994 },
-        { img: '../posters/Disney4.png', title:'Tangled', rating:9.7, lang:'EN', isPremium:true, link:'./MD/tangled.html', genre: 'Animation, Adventure', year: 2010 },
-        { img: '../posters/Disney5.png', title:'Wreck It Ralph', rating:8.4, lang:'EN', isPremium:false, link:'./MD/wItRal.html', genre: 'Animation, Comedy', year: 2012 }     
-    ],
-    Anime: [
-        { img: '../posters/Anime1.png', title:'Tokyo Ghoul', rating:8.8, lang:'JP', isPremium:true, link:'./MD/tGhoul.html', genre: 'Animation, Horror', year: 2014 },
-        { img: '../posters/Anime2.png', title:'Mobile Suit Gundame', rating:7.75, lang:'IND', isPremium:false, link:'./MD/MSG.html', genre: 'Animation, Sci-Fi', year: 1979 },
-        { img: '../posters/Anime3.png', title:'Horimiya', rating:8.0, lang:'JP', isPremium:false, link:'./MD/hori.html', genre: 'Animation, Romance', year: 2021 },
-        { img: '../posters/Anime4.png', title:'Neon Genesis Evangelion', rating:9.6, lang:'JP', isPremium:true, link:'./MD/NeonGE.html', genre: 'Animation, Sci-Fi', year: 1995 },
-        { img: '../posters/Anime5.png', title:'Berserk', rating:9.9, lang:'JP', isPremium:true, link:'./MD/berserk.html', genre: 'Animation, Dark Fantasy', year: 1997 },
-    ],
-    Action: [
-        { img: '../posters/Action1.png', title:'The Batman', rating:9.5, lang:'EN', isPremium:true, link:'./MD/batman.html', genre: 'Action, Crime', year: 2022 },
-        { img: '../posters/Action2.png', title:'John Wick 2', rating:8.3, lang:'EN', isPremium:false, link:'./MD/JW2.html', genre: 'Action, Thriller', year: 2017 },
-        { img: '../posters/poster1.png', title:'Avengers Endgame', rating:9.5, lang:'EN', isPremium:true, link:'./MD/AEndG.html', genre: 'Action, Adventure', year: 2019 },
-        { img: '../posters/Action4.png', title:'X-Men', rating:8.7, lang:'EN', isPremium:true, link:'./MD/XMen.html', genre: 'Action, Sci-Fi', year: 2000 },
-        { img: '../posters/Action5.png', title:'Spider-Man', rating:7.3, lang:'EN', isPremium:false, link:'./MD/SPDM.html', genre: 'Action, Adventure', year: 2002 }
-    ],
-    Horror: [
-        { img: '../posters/Horror1.png', title:'Annabelle', rating:7.3, lang:'EN', isPremium:true, link:'./MD/Anna.html', genre: 'Horror, Mystery', year: 2014 },
-        { img: '../posters/Horror2.png', title:'Rings', rating:8.6, lang:'EN', isPremium:false, link:'./MD/rings.html', genre: 'Horror, Thriller', year: 2017 },
-        { img: '../posters/poster8.png', title:'The Conjuring', rating:9.4, lang:'EN', isPremium:true, link:'./MD/TCjuring.html', genre: 'Horror, Mystery', year: 2013 },
-        { img: '../posters/Horror4.png', title:'Haunting of The Bly Manor', rating:9.9, lang:'EN', isPremium:true, link:'./MD/blyManor.html', genre: 'Horror, Drama', year: 2020 },
-        { img: '../posters/Horror5.png', title:'The Grudge', rating:9.1, lang:'JP', isPremium:false, link:'./MD/TGrudge.html', genre: 'Horror, Supernatural', year: 2004 }
-    ],
-    Sitcom: [
-        { img: '../posters/Sitcom1.png', title:'Friends', rating:9.6, lang:'EN', isPremium:true, link:'./MD/friends.html', genre: 'Comedy, Romance', year: 1994 },
-        { img: '../posters/Sitcom2.png', title:'The Big Bang Theory', rating:8.7, lang:'EN', isPremium:false, link:'./MD/bbt.html', genre: 'Comedy, Romance', year: 2007 },
-        { img: '../posters/Sitcom3.png', title:'The Modern Family', rating:9.7, lang:'EN', isPremium:true, link:'./MD/TMF.html', genre: 'Comedy, Family', year: 2009 },
-        { img: '../posters/Sitcom4.png', title:'How I Met Your Mother', rating:8.8, lang:'EN', isPremium:false, link:'./MD/HIMYM.html', genre: 'Comedy, Romance', year: 2005 },
-        { img: '../posters/Sitcom5.png', title:'Brooklyn 99', rating:9.1, lang:'EN', isPremium:true, link:'./MD/B99.html', genre: 'Comedy, Crime', year: 2013 }
-    ],
-    Documentary: [
-        { img: '../posters/Documentary1.png', title:'Cunk On Earth', rating:7.5, lang:'EN', isPremium:true, link:'./MD/COEar.html', genre: 'Documentary, Comedy', year: 2022 },
-        { img: '../posters/Documentary2.png', title:'Facing Ali', rating:8.2, lang:'EN', isPremium:true, link:'./MD/FAli.html', genre: 'Documentary, Sports', year: 2009 },
-        { img: '../posters/Documentary3.png', title:'How To Rob A Bank', rating:9.2, lang:'EN', isPremium:false, link:'./MD/HTRAB.html', genre: 'Documentary, Crime', year: 2024 },
-        { img: '../posters/Documentary4.png', title:'House Of Secrets', rating:8.8, lang:'EN', isPremium:true, link:'./MD/houseOS.html', genre: 'Documentary, Crime', year: 2021 },
-        { img: '../posters/Documentary5.png', title:'Curry & Cyanide', rating:7.4, lang:'EN', isPremium:false, link:'./MD/cAndCya.html', genre: 'Documentary, Crime', year: 2023 }
-    ]
-};
-
-const ageMapping = {
-    kid: ['Disney', 'Anime'],              // Age < 13
-    teen: ['Anime', 'Action'],             // Age 13-19
-    adult: ['Action', 'Horror'],           // Age 20-59
-    elderly: ['Sitcom', 'Documentary']     // Age 60+
-};
-
-// Combine all movies from all genres into one array
-const allMovies = [];
-for (const genre in moviesByGenre) {
-    allMovies.push(...moviesByGenre[genre]);
-}
-
-function getAgeCategory(age) {
-    if (age < 13) return 'kid';
-    if (age >= 13 && age <= 19) return 'teen';
-    if (age >= 20 && age <= 59) return 'adult';
-    return 'elderly';
-}
-
-function setDefaultGenresBasedOnAge() {
-    const searchGenreSelect = document.getElementById('searchGenre');
-    if (!searchGenreSelect) return;
-    
-    // Determine age group
-    const ageGroup = getAgeCategory(user.age);
-    const defaultGenres = ageMapping[ageGroup] || ['Action', 'Horror'];
-    
-    // Set default genres in search
-    searchGenreSelect.value = defaultGenres[0];
-    
-    // Also suggest these genres in UI
-    const suggestionElement = document.getElementById('ageSuggestion');
-    if (suggestionElement) {
-        suggestionElement.textContent = `Based on your age, we recommend: ${defaultGenres.join(' or ')}`;
-    }
-}
-
-
-function initSearch() {
-    const searchInput = document.getElementById('searchInput');
-    const searchGenre = document.getElementById('searchGenre');
-    const searchResults = document.getElementById('searchResults');
-    
-    if (searchInput && searchGenre && searchResults) {
-        searchInput.addEventListener('input', () => {
-            const searchTerm = searchInput.value.toLowerCase();
-            const genre = searchGenre.value;
-            
-            let filteredMovies = allMovies;
-            
-            // Filter by genre if not "All"
-            if (genre !== 'All') {
-                filteredMovies = moviesByGenre[genre] || [];
-            }
-            
-            // Filter by search term
-            if (searchTerm) {
-                filteredMovies = filteredMovies.filter(movie => 
-                    movie.title.toLowerCase().includes(searchTerm) ||
-                    movie.genre.toLowerCase().includes(searchTerm)
-                );
-            }
-            
-            // Display results
-            displaySearchResults(filteredMovies);
-        });
-        
-        searchGenre.addEventListener('change', () => {
-            searchInput.dispatchEvent(new Event('input'));
-        });
-    }
-}
-
-function displaySearchResults(movies) {
-    const searchResults = document.getElementById('searchResults');
-    if (!searchResults) return;
-    
-    searchResults.innerHTML = '';
-    
-    if (movies.length === 0) {
-        searchResults.innerHTML = '<div class="no-results">No movies found</div>';
-        return;
-    }
-    
-    movies.slice(0, 5).forEach(movie => {
-        const movieElement = document.createElement('div');
-        movieElement.className = 'search-result-item';
-        movieElement.innerHTML = `
-            <img src="${movie.img}" alt="${movie.title}">
-            <div class="search-result-details">
-                <h4>${movie.title}</h4>
-                <p>${movie.genre} • ${movie.year} • Rating: ${movie.rating}</p>
-            </div>
-        `;
-        movieElement.addEventListener('click', () => {
-            renderMovie(movie);
-            searchResults.innerHTML = '';
-            document.getElementById('searchInput').value = '';
-        });
-        searchResults.appendChild(movieElement);
-    });
-}
-
-// Update the initSearch function to enforce age restrictions
-function initSearch() {
-    const searchInput = document.getElementById('searchInput');
-    const searchGenre = document.getElementById('searchGenre');
-    const searchResults = document.getElementById('searchResults');
-    
-    if (searchInput && searchGenre && searchResults) {
-        // Set up genre restrictions based on age
-        const ageGroup = getAgeCategory(user.age);
-        const allowedGenres = ageMapping[ageGroup] || [];
-        
-        // Disable inappropriate genres in dropdown
-        Array.from(searchGenre.options).forEach(option => {
-            if (option.value !== 'All' && !allowedGenres.includes(option.value)) {
-                option.disabled = true;
-                option.style.display = 'none'; // Hide completely
-            }
-        });
-        
-        // Set default genre to first allowed genre
-        if (allowedGenres.length > 0) {
-            searchGenre.value = allowedGenres[0];
-        }
-        
-        searchInput.addEventListener('input', () => {
-            const searchTerm = searchInput.value.toLowerCase();
-            const genre = searchGenre.value;
-            
-            let filteredMovies = allMovies;
-            
-            // Filter by genre if not "All"
-            if (genre !== 'All') {
-                filteredMovies = moviesByGenre[genre] || [];
-            }
-            
-            // Additional filter for age-appropriate content
-            filteredMovies = filteredMovies.filter(movie => 
-                allowedGenres.some(g => movie.genre.includes(g))
-            );
-            
-            // Filter by search term
-            if (searchTerm) {
-                filteredMovies = filteredMovies.filter(movie => 
-                    movie.title.toLowerCase().includes(searchTerm) ||
-                    movie.genre.toLowerCase().includes(searchTerm)
-                );
-            }
-            
-            // Display results
-            displaySearchResults(filteredMovies);
-        });
-        
-        searchGenre.addEventListener('change', () => {
-            searchInput.dispatchEvent(new Event('input'));
-        });
-    }
-}
-
-function addRandomMovie() {
-    const ageGroup = getAgeCategory(user.age);
-    const allowedGenres = ageMapping[ageGroup] || [];
-    
-    if (allowedGenres.length === 0) {
-        showToast("No age-appropriate movies available");
-        return;
-    }
-    
-    // Get all current movies in watchlist
-    const currentMovies = Array.from(watchlist.querySelectorAll('.movie-title'))
-        .map(el => el.textContent);
-    
-    // Filter out movies already in watchlist
-    const availableMovies = [];
-    allowedGenres.forEach(genre => {
-        const genreMovies = moviesByGenre[genre] || [];
-        genreMovies.forEach(movie => {
-            if (!currentMovies.includes(movie.title)) {
-                availableMovies.push(movie);
-            }
-        });
-    });
-    
-    if (availableMovies.length === 0) {
-        showToast("All available movies are already in your watchlist!");
-        return;
-    }
-    
-    // Select random movie from available ones
-    const randomMovie = availableMovies[Math.floor(Math.random() * availableMovies.length)];
-    renderMovie(randomMovie);
-}
-
-
-function renderMovie(movie) {
-    // Check if movie already exists in watchlist
-    const existingMovies = Array.from(watchlist.querySelectorAll('.movie-title'))
-        .map(el => el.textContent);
-    
-    if (existingMovies.includes(movie.title)) {
-        showToast(`${movie.title} is already in your watchlist!`);
-        return;
-    }
-
-    const card = document.createElement("div");
-    card.className = "movie-card";
-
-    const starCount = Math.round(parseFloat(movie.rating) / 2);
-    const starsHTML = '<span class="stars">' + "★".repeat(starCount) + "</span>";
-
-    card.innerHTML = `
-    <img src="${movie.img}" alt="${movie.title}">
-    <div class="movie-details">
-        <div class="movie-title">${movie.title}</div>
-        <div class="movie-info">
-            <p><strong>Rating:</strong> ${movie.rating} ${starsHTML}</p>
-            <p><strong>Genre:</strong> ${movie.genre}</p>
-            <p><strong>Year:</strong> ${movie.year}</p>
-        </div>
-        <div class="movie-actions">
-            <button class="btn-remove" onclick="removeMovie(this)">Remove</button>
-            <button class="btn-fav" onclick="addToFavorites('${movie.title}')">Favorite</button>
-        </div>
-    </div>
-    `;
-    watchlist.appendChild(card);
-    showToast(`${movie.title} added to watchlist!`);
-}
-function addToFavorites(movieTitle) {
-    const movie = allMovies.find(m => m.title === movieTitle);
-    if (!movie) return;
-    
-    // Get current favorites from localStorage
-    const favorites = JSON.parse(localStorage.getItem('favorites')) || [];
-    
-    // Check if movie is already in favorites
-    if (!favorites.some(fav => fav.title === movieTitle)) {
-        favorites.push(movie);
-        localStorage.setItem('favorites', JSON.stringify(favorites));
-        showToast(`${movieTitle} added to favorites!`);
-    } else {
-        showToast(`${movieTitle} is already in your favorites!`);
-    }
-}
+const watchlist = document.getElementById('watchlist');
+const searchInput = document.getElementById('searchInput');
+const searchGenre = document.getElementById('searchGenre');
+const searchResults = document.getElementById('searchResults');
+const findMovie = (id) => movies.find((movie) => movie.id === id);
 
 function showToast(message) {
+    document.querySelector('.toast')?.remove();
     const toast = document.createElement('div');
-    toast.className = 'toast';
+    toast.className = 'toast show';
+    toast.setAttribute('role', 'status');
     toast.textContent = message;
     document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.classList.add('show');
-    }, 10);
-    
-    setTimeout(() => {
-        toast.classList.remove('show');
-        setTimeout(() => {
-            document.body.removeChild(toast);
-        }, 300);
-    }, 3000);
+    setTimeout(() => toast.remove(), 3000);
 }
 
-function addMovie() {
-    // Get age-appropriate random movie
-    const ageGroup = getAgeCategory(user.age);
-    const suggestedGenres = ageMapping[ageGroup] || ['Action', 'Horror'];
-    const genre = suggestedGenres[Math.floor(Math.random() * suggestedGenres.length)];
-    const genreMovies = moviesByGenre[genre];
-    const randomMovie = genreMovies[Math.floor(Math.random() * genreMovies.length)];
-    
-    renderMovie(randomMovie);
-}
-
-function addSelectedMovie() {
-    const selectedTitle = movieSelect.value;
-    if (!selectedTitle) return;
-    const movie = allMovies.find((m) => m.title === selectedTitle);
-    if (movie) renderMovie(movie);
-}
-
-function removeMovie(btn) {
-    const card = btn.closest(".movie-card");
-    card.remove();
-}
-
-function playMovie(title) {
-    const movie = allMovies.find(m => m.title === title);
-    if (movie && movie.link) {
-        window.location.href = movie.link;
-    } else {
-        alert(`Reading: ${title}`);
-    }
-}
-
-function menuToggle() {
-    const toggleMenu = document.querySelector('.menu');
-    toggleMenu.classList.toggle('active');
-}
-
-
-
-// Debounce function to limit how often search executes
-function debounce(func, delay) {
-    let timeoutId;
-    return function(...args) {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-            func.apply(this, args);
-        }, delay);
-    };
-}
-
-function initSearch() {
-    const searchInput = document.getElementById('searchInput');
-    const searchGenre = document.getElementById('searchGenre');
-    const searchResults = document.getElementById('searchResults');
-    const searchContainer = document.querySelector('.search-container');
-
-    if (!searchInput || !searchGenre || !searchResults) return;
-
-    // Set up genre restrictions based on age
-    const ageGroup = getAgeCategory(user.age);
-    const allowedGenres = ageMapping[ageGroup] || [];
-    
-    // Disable inappropriate genres
-    Array.from(searchGenre.options).forEach(option => {
-        if (option.value !== 'All' && !allowedGenres.includes(option.value)) {
-            option.disabled = true;
-            option.style.display = 'none';
-        }
-    });
-
-    // Set default genre
-    if (allowedGenres.length > 0) {
-        searchGenre.value = allowedGenres[0];
-    }
-
-    // Handle search with debounce (300ms delay)
-    const handleSearch = debounce(() => {
-        const searchTerm = searchInput.value.trim().toLowerCase();
-        const genre = searchGenre.value;
-        
-        // Show results only if there's a search term
-        if (searchTerm.length < 1) {
-            searchResults.classList.remove('active');
-            return;
-        }
-
-        let filteredMovies = allMovies;
-        
-        // Filter by genre if not "All"
-        if (genre !== 'All') {
-            filteredMovies = moviesByGenre[genre] || [];
-        }
-        
-        // Filter by search term (show results even with 1-2 letters)
-        filteredMovies = filteredMovies.filter(movie => 
-            movie.title.toLowerCase().includes(searchTerm) ||
-            movie.genre.toLowerCase().includes(searchTerm)
-        );
-
-        displaySearchResults(filteredMovies);
-    }, 300);
-
-    // Event listeners
-    searchInput.addEventListener('input', handleSearch);
-    searchGenre.addEventListener('change', handleSearch);
-    
-    // Show results when input is focused
-    searchInput.addEventListener('focus', () => {
-        if (searchInput.value.trim().length > 0) {
-            handleSearch();
-        }
-    });
-
-    // Close results when clicking outside
-    document.addEventListener('click', (e) => {
-        if (!searchContainer.contains(e.target)) {
-            searchResults.classList.remove('active');
-        }
-    });
-}
-
-function displaySearchResults(movies) {
-    const searchResults = document.getElementById('searchResults');
-    if (!searchResults) return;
-    
-    searchResults.innerHTML = '';
-    
-    if (movies.length === 0) {
-        searchResults.innerHTML = '<div class="no-results">No movies found</div>';
-        searchResults.classList.add('active');
-        return;
-    }
-    
-    // Show up to 8 results
-    movies.slice(0, 8).forEach(movie => {
-        const movieElement = document.createElement('div');
-        movieElement.className = 'search-result-item';
-        movieElement.innerHTML = `
-            <img src="${movie.img}" alt="${movie.title}" onerror="this.src='./img/placeholder.jpg'">
-            <div class="search-result-details">
-                <h4>${movie.title}</h4>
-                <p>${movie.genre} • ${movie.year} • Rating: ${movie.rating}</p>
+function render() {
+    const listed = Movies.watchlist().map(findMovie).filter(Boolean); // skips titles deleted since
+    const favorites = Movies.favorites();
+    watchlist.innerHTML = listed.map((movie) => {
+        const isFavorite = favorites.includes(movie.id);
+        const stars = Math.round((movie.rating || 0) / 2);
+        return `
+        <div class="movie-card" data-id="${escapeHtml(movie.id)}">
+            <a href="${escapeHtml(Movies.pageOf(movie.id))}" data-open><img src="${escapeHtml(movie.img)}" alt="Open ${escapeHtml(movie.title)}"></a>
+            <div class="movie-details">
+                <div class="movie-title">${escapeHtml(movie.title)}</div>
+                <div class="movie-info">
+                    ${movie.rating ? `<p><strong>Rating:</strong> ${movie.rating} <span class="stars">${'★'.repeat(stars)}</span></p>` : ''}
+                    <p><strong>Genre:</strong> ${escapeHtml(movie.genre)}</p>
+                    ${movie.year ? `<p><strong>Year:</strong> ${escapeHtml(movie.year)}</p>` : ''}
+                </div>
+                <div class="movie-actions">
+                    <button class="btn-remove" data-remove>Remove</button>
+                    <button class="btn-fav" data-favorite aria-pressed="${isFavorite}">${isFavorite ? '★ Favorite' : '☆ Favorite'}</button>
+                </div>
             </div>
-        `;
-        movieElement.addEventListener('click', () => {
-            renderMovie(movie);
-            searchResults.classList.remove('active');
-            document.getElementById('searchInput').value = '';
-        });
-        searchResults.appendChild(movieElement);
-    });
-    
+        </div>`;
+    }).join('') || '<p class="empty">Your watchlist is empty. Search above, or use “Add to Watchlist” on a movie’s page.</p>';
+}
+
+function addMovie(movie) {
+    const listed = Movies.watchlist();
+    if (listed.includes(movie.id)) return showToast(`${movie.title} is already in your watchlist!`);
+    if (!Movies.setWatchlist([...listed, movie.id])) return showToast('This browser has no room left to save your watchlist.');
+    render();
+    showToast(`${movie.title} added to watchlist!`);
+}
+
+watchlist.addEventListener('click', (event) => {
+    const id = event.target.closest('.movie-card')?.dataset.id;
+    if (!id) return;
+    if (event.target.closest('[data-open]')) {
+        event.preventDefault();
+        Movies.open(findMovie(id));
+    } else if (event.target.closest('[data-remove]')) {
+        Movies.setWatchlist(Movies.watchlist().filter((other) => other !== id));
+        Movies.setFavorites(Movies.favorites().filter((other) => other !== id));
+        render();
+    } else if (event.target.closest('[data-favorite]')) {
+        const favorites = Movies.favorites();
+        Movies.setFavorites(favorites.includes(id) ? favorites.filter((other) => other !== id) : [...favorites, id]);
+        render();
+        watchlist.querySelector(`[data-id="${CSS.escape(id)}"] [data-favorite]`).focus();
+    }
+});
+
+// --- Adding titles: only from the rows this user sees on the home page ---
+const allowed = () => movies.filter((movie) => Movies.visibleShelves(user).includes(movie.shelf));
+
+function addRandomMovie() {
+    if (movies.length === 0) return showToast('The movies are not loaded yet. Please try again.');
+    const listed = Movies.watchlist();
+    const available = allowed().filter((movie) => !listed.includes(movie.id));
+    if (available.length === 0) return showToast('All available movies are already in your watchlist!');
+    addMovie(available[Math.floor(Math.random() * available.length)]);
+}
+
+function search() {
+    const text = searchInput.value.trim().toLowerCase();
+    if (!text) return searchResults.classList.remove('active');
+    const found = allowed()
+        .filter((movie) => (searchGenre.value === 'All' || movie.shelf === searchGenre.value) && Movies.matches(movie, text))
+        .slice(0, 8);
+    searchResults.innerHTML = found.map((movie) => `
+        <div class="search-result-item" data-id="${escapeHtml(movie.id)}" tabindex="0" role="button">
+            <img src="${escapeHtml(movie.img)}" alt="">
+            <div class="search-result-details">
+                <h4>${escapeHtml(movie.title)}</h4>
+                <p>${escapeHtml([movie.genre, movie.year, movie.rating && `Rating: ${movie.rating}`].filter(Boolean).join(' • '))}</p>
+            </div>
+        </div>`).join('') || '<div class="no-results">No movies found</div>';
     searchResults.classList.add('active');
 }
+
+function chooseResult(event) {
+    const id = event.target.closest('.search-result-item')?.dataset.id;
+    if (!id) return;
+    addMovie(findMovie(id));
+    searchResults.classList.remove('active');
+    searchInput.value = '';
+}
+
+searchInput.addEventListener('input', search);
+searchInput.addEventListener('focus', search);
+searchGenre.addEventListener('change', search);
+searchResults.addEventListener('click', chooseResult);
+searchResults.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); chooseResult(event); } });
+document.addEventListener('click', (event) => {
+    if (!document.querySelector('.search-container').contains(event.target)) searchResults.classList.remove('active');
+});
+
+searchGenre.innerHTML = '<option value="All">All Genres</option>'
+    + Movies.visibleShelves(user).map((shelf) => `<option>${shelf}</option>`).join('');
+
+Movies.loadAll().then((all) => { movies = all; render(); }, (error) => {
+    watchlist.innerHTML = `<p class="empty" role="alert">${escapeHtml(error.message)}</p>`;
+});

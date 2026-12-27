@@ -1,12 +1,14 @@
 // backend/routes/payments.js
+// A simulated payment: no money is taken. /create opens a payment and /verify
+// completes it, which is the only way an account becomes Premium.
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { authMiddleware } = require('../middleware/auth');
+const { authMiddleware, signToken } = require('../middleware/auth');
+const { findConsumer } = require('../accounts');
 const crypto = require('crypto');
 const { paymentsStore } = require('../paymentsStore');
-const jwt = require('jsonwebtoken');
-
+const { PREMIUM_PRICE, CURRENCY } = require('../plan');
 
 /**
  * POST /payments/create
@@ -14,32 +16,31 @@ const jwt = require('jsonwebtoken');
  * Body: { planType }
  */
 router.post('/create', authMiddleware, async (req, res) => {
-    const { planType } = req.body;
+    const { planType } = req.body || {};
     const consumerId = req.user.consumerId;
 
-    if (!planType || planType !== 'premium') {
+    if (planType !== 'premium') {
         return res.status(400).json({ error: 'Invalid plan type' });
     }
 
     try {
-        // Generate dummy payment ID
+        const consumer = await findConsumer(consumerId);
+        if (!consumer) return res.status(404).json({ error: 'Consumer not found' });
+        if (consumer.isPremium) return res.status(409).json({ error: 'You already have Premium' });
+
+        // One open payment per person: a new one replaces the last
+        for (const [id, payment] of Object.entries(paymentsStore)) {
+            if (payment.consumerId === consumerId) delete paymentsStore[id];
+        }
+
         const paymentId = crypto.randomBytes(8).toString('hex');
-
-        // Store payment info temporarily
-        paymentsStore[paymentId] = {
-            consumerId,
-            planType,
-            status: 'pending'
-        };
-
-        // Amount can be fixed or fetched from plan
-        const amount = 499; // Example: premium plan ₹499
+        paymentsStore[paymentId] = { consumerId, planType, status: 'pending' };
 
         res.json({
             message: 'Payment created',
             paymentId,
-            amount,
-            currency: 'INR'
+            amount: PREMIUM_PRICE,
+            currency: CURRENCY
         });
     } catch (err) {
         console.error(err);
@@ -53,29 +54,27 @@ router.post('/create', authMiddleware, async (req, res) => {
  * Body: { paymentId }
  */
 router.post('/verify', authMiddleware, async (req, res) => {
-    const { paymentId } = req.body;
+    const { paymentId } = req.body || {};
     const consumerId = req.user.consumerId;
 
-    if (!paymentId || !paymentsStore[paymentId]) {
+    if (typeof paymentId !== 'string' || !Object.hasOwn(paymentsStore, paymentId)) {
         return res.status(400).json({ error: 'Invalid payment ID' });
     }
 
-    const payment = paymentsStore[paymentId];
-
-    if (payment.consumerId !== consumerId) {
+    if (paymentsStore[paymentId].consumerId !== consumerId) {
         return res.status(403).json({ error: 'Payment does not belong to this user' });
     }
 
-    // Simulate verification success
-    payment.status = 'success';
-
     try {
-        // Update consumer to premium
-        await db.query('UPDATE Consumers SET isPremium = 1 WHERE Consumer_ID = ?', [consumerId]);
+        // Simulate verification success, then update consumer to premium
+        const [result] = await db.query('UPDATE Consumers SET isPremium = 1 WHERE Consumer_ID = ?', [consumerId]);
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Consumer not found' });
+        delete paymentsStore[paymentId]; // a payment counts once
 
         res.json({
             message: 'Payment verified, premium activated',
-            consumerId
+            consumerId,
+            token: signToken({ consumerId, role: 'consumer' })
         });
     } catch (err) {
         console.error(err);
@@ -91,46 +90,14 @@ router.get('/status', authMiddleware, async (req, res) => {
     const consumerId = req.user.consumerId;
 
     try {
-        const [rows] = await db.query('SELECT isPremium FROM Consumers WHERE Consumer_ID = ?', [consumerId]);
-        if (rows.length === 0) return res.status(404).json({ error: 'Consumer not found' });
+        const consumer = await findConsumer(consumerId);
+        if (!consumer) return res.status(404).json({ error: 'Consumer not found' });
 
-        res.json({ consumerId, isPremium: !!rows[0].isPremium });
+        res.json({ consumerId, isPremium: !!consumer.isPremium });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Database error' });
     }
 });
-
-// POST /api/payments/upgrade
-router.post('/upgrade', authMiddleware, async (req, res) => {
-    const consumerId = req.user.consumerId;
-
-    try {
-        // 1️⃣ Update the consumer's isPremium flag in DB
-        const [result] = await db.query(
-            'UPDATE Consumers SET isPremium = 1 WHERE Consumer_ID = ?',
-            [consumerId]
-        );
-
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ error: 'Consumer not found' });
-        }
-
-        // 2️⃣ Issue new JWT reflecting the premium status
-        const updatedToken = jwt.sign(
-            { consumerId, role: 'consumer', isPremium: true },
-            process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN }
-        );
-
-        // 3️⃣ Return success with updated token
-        res.json({ message: 'Upgrade successful', token: updatedToken });
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Database error during upgrade' });
-    }
-});
-
 
 module.exports = router;

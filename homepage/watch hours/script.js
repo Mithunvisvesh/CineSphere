@@ -1,29 +1,7 @@
 
-// Initialize or get user data from localStorage
-const user = JSON.parse(localStorage.getItem("user")) || {
-  username: "Demo",
-  password: "admin123",
-  role: "AdminUser",
-  age: 25,
-  upiID: "demo@ybl",
-  profileImage: "https://i.pinimg.com/736x/65/74/9e/65749e1d2b9201b7a299b4370b3d01ca.jpg" // Added default profile image
-};
+// Loaded by js/app.js once an admin is logged in. All figures are sample data.
 
-document.addEventListener("DOMContentLoaded", () => {
-  // Update username in the profile dropdown
-  const usernameElement = document.getElementById('username');
-  const profileImage = document.querySelector('.profile img');
-  
-  if (usernameElement) {
-    usernameElement.innerHTML = `${user.username} <br><span>${user.role}</span>`;
-  }
-  
-  // Update profile image
-  if (profileImage && user.profileImage) {
-    profileImage.src = user.profileImage;
-  }
-
-  // Rest of your existing code...
+function startPage() {
   initializeCharts('30');
   
   // Time period filter change
@@ -138,65 +116,15 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     
-    console.log('Email to be sent:', { subject, message });
     emailModal.style.display = 'none';
-    showToast('Email sent successfully', 'success');
-  });
-
-  // Export Button Handler
-  document.getElementById('export-btn').addEventListener('click', function() {
-    showToast('Exporting user data as CSV...', 'success');
+    showToast('Demo page: no email was sent', 'info');
   });
 
   // Filter Button Handler
   document.getElementById('filter-btn').addEventListener('click', function() {
-    showToast('Filter options would appear here', 'info');
+    showToast('Filtering is not part of this demo page', 'info');
   });
 
-  // Notification Bell Functionality
-  const notificationBell = document.getElementById('notificationBell');
-  const notificationDropdown = document.getElementById('notificationDropdown');
-  
-  // Toggle notification dropdown
-  notificationBell.addEventListener('click', function(e) {
-    e.stopPropagation();
-    notificationDropdown.classList.toggle('show');
-    
-    // Close profile menu if open
-    const profileMenu = document.querySelector('.profile-menu');
-    if (profileMenu.classList.contains('active')) {
-      profileMenu.classList.remove('active');
-    }
-  });
-  
-  // Mark notifications as read
-  document.querySelector('.mark-all-read').addEventListener('click', function() {
-    const unreadItems = document.querySelectorAll('.notification-item.unread');
-    unreadItems.forEach(item => {
-      item.classList.remove('unread');
-    });
-    document.querySelector('.notification-badge').textContent = '0';
-  });
-  
-  // Close dropdowns when clicking outside
-  document.addEventListener('click', function() {
-    notificationDropdown.classList.remove('show');
-  });
-  
-  // Prevent dropdown from closing when clicking inside
-  notificationDropdown.addEventListener('click', function(e) {
-    e.stopPropagation();
-  });
-});
-
-// Profile menu toggle
-function menuToggle() {
-  const profileMenu = document.querySelector('.profile-menu');
-  profileMenu.classList.toggle('active');
-  
-  // Close notification dropdown if open
-  const notificationDropdown = document.getElementById('notificationDropdown');
-  notificationDropdown.classList.remove('show');
 }
 
 // Load user details for modal
@@ -328,55 +256,22 @@ function formatDate(dateString) {
 }
 
 // Action functions
-function generateReport() {
-  showToast('Generating PDF report...', 'success');
-}
-
 function exportData() {
-  showToast('Exporting data as CSV...', 'success');
+  document.getElementById('export-btn').click();
 }
 
 function sendEmail() {
-  showToast('Email summary sent to your inbox', 'success');
+  showToast('Demo page: no email was sent', 'info');
 }
 
 function refreshData() {
   const currentPeriod = document.getElementById('time-period').value;
   initializeCharts(currentPeriod);
-  showToast('Data refreshed successfully', 'success');
+  showToast('Sample data shown again', 'success');
 }
 
 function openSettings() {
-  showToast('Opening analytics settings...', 'info');
-}
-
-// Toast notification function
-function showToast(message, type) {
-  const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-  toast.textContent = message;
-  document.body.appendChild(toast);
-  
-  setTimeout(() => {
-    toast.classList.add('show');
-  }, 100);
-  
-  setTimeout(() => {
-    toast.classList.remove('show');
-    setTimeout(() => {
-      document.body.removeChild(toast);
-    }, 300);
-  }, 3000);
-}
-
-// Copy link functionality
-function copyToClipboard(text) {
-  navigator.clipboard.writeText(text).then(() => {
-    showToast('Link copied to clipboard!', 'success');
-  }).catch(err => {
-    console.error('Failed to copy: ', err);
-    showToast('Failed to copy link', 'error');
-  });
+  showToast('Settings are not part of this demo page', 'info');
 }
 
 // Initialize charts with data
@@ -704,47 +599,6 @@ const chartData = {
 // Global chart variables
 let genderChart, ageGroupChart, dailyChart, geoChart;
 
-function generateReport() {
-    try {
-        // Show loading state
-        const pdfButton = document.querySelector('#more-options-dropdown button:first-child');
-        pdfButton.classList.add('generating-pdf');
-        pdfButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
-        
-        // Small delay to show the loading state
-        setTimeout(() => {
-            const { jsPDF } = window.jspdf;
-            if (!jsPDF) {
-                throw new Error('PDF library not loaded');
-            }
-            
-            const doc = new jsPDF();
-            
-            // [Previous PDF generation code here...]
-            
-            // Save the PDF
-            doc.save(`CineSphere_Report_${user.username}_${new Date().toISOString().slice(0,10)}.pdf`);
-            
-            // Reset button state
-            pdfButton.classList.remove('generating-pdf');
-            pdfButton.innerHTML = '<i class="fas fa-file-pdf"></i> Generate PDF Report';
-            
-            showToast('PDF report generated successfully!', 'success');
-        }, 500);
-        
-    } catch (error) {
-        console.error('PDF generation failed:', error);
-        showToast('Failed to generate PDF: ' + error.message, 'error');
-        
-        // Reset button state on error
-        const pdfButton = document.querySelector('#more-options-dropdown button:first-child');
-        if (pdfButton) {
-            pdfButton.classList.remove('generating-pdf');
-            pdfButton.innerHTML = '<i class="fas fa-file-pdf"></i> Generate PDF Report';
-        }
-    }
-}
-
 function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
   if (!container) {
@@ -856,25 +710,20 @@ function generateReport() {
       // Add content to PDF
       doc.text('CineSphere Analytics Report', 10, 10);
       doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 10, 20);
-      doc.text('User Watch Hour Data', 10, 30);
+      doc.text('User Watch Hour Data (sample data)', 10, 30);
       
       // Add a simple table
-      const headers = [['User ID', 'Name', 'Watch Hours']];
-      const data = [
+      const rows = [
+        ['User ID', 'Name', 'Watch Hours'],
         ['#USR-1001', 'John Smith', '24.5'],
         ['#USR-1002', 'Sarah Johnson', '42.3'],
         ['#USR-1003', 'Michael Brown', '8.7'],
         ['#USR-1004', 'Emily Davis', '36.2'],
         ['#USR-1005', 'Robert Wilson', '15.9']
       ];
+      rows.forEach((row, line) => row.forEach((text, column) => doc.text(text, 10 + column * 60, 45 + line * 10)));
       
-      doc.autoTable({
-        head: headers,
-        body: data,
-        startY: 40
-      });
-      
-      // Save the PDF
+
       doc.save(`CineSphere_Report_${new Date().toISOString().slice(0,10)}.pdf`);
       
       // Reset button state
@@ -895,3 +744,5 @@ function generateReport() {
     }
   }
 }
+
+startPage();

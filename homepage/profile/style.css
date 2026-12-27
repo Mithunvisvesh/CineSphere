@@ -958,3 +958,12 @@ input[type="date"]:invalid {
   background: #D84040;
   color: white;
 }
+
+/* Phones: the picture and its buttons wrap */
+@media (max-width: 576px) {
+  #general .card-body.d-flex, #general .card-body .d-flex { flex-wrap: wrap; }
+}
+
+/* They are <dialog> elements: fill the screen, centre the box, only when open */
+.modal-custom { max-width: none; max-height: none; padding: 0; border: 0; }
+.modal-custom[open] { display: flex; }

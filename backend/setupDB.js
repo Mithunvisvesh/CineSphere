@@ -1,106 +1,43 @@
 // setupDB.js
+// Creates the database named in DB_NAME (cinesphere_db if not set) and its tables.
+// Existing tables and data are left alone.
 
 const mysql = require('mysql2/promise');
+const { runScript } = require('./script');
+const createTablesSQL = require('./schema');
 
 async function setup() {
+    const { database, ...server } = require('./config').dbSettings();
+    const connection = await mysql.createConnection({ ...server, multipleStatements: true });
+
     try {
-        
-        const connection = await mysql.createConnection({
-            host: 'localhost',
-            user: 'root',     
-            password: 'Sicap0ll0!',       
-            multipleStatements: true
-        });
-
-        await connection.query(`CREATE DATABASE IF NOT EXISTS cinesphere_db;`);
-        console.log('Database created or already exists.');
-
-        
-        await connection.query(`USE cinesphere_db;`);
-
-        
-        const createTablesSQL = `
-        CREATE TABLE IF NOT EXISTS Movies (
-            Movie_ID INT AUTO_INCREMENT PRIMARY KEY,
-            Movie_Name VARCHAR(255) NOT NULL,
-            Genre VARCHAR(50),
-            isPremium BOOLEAN DEFAULT 0,
-            Booking_Platform VARCHAR(255),
-            OTTs VARCHAR(255),
-            Details TEXT
+        // A Movies table without Slug comes from an older version of the project
+        const [columns] = await connection.query(
+            `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'Movies'`,
+            [database]
         );
+        if (columns.length > 0 && !columns.some((column) => column.name === 'Slug')) {
+            throw new Error(`${database} was made by an older version and has not been changed. Set DB_NAME to a new name and run this again.`);
+        }
 
-        CREATE TABLE IF NOT EXISTS Actors (
-            Actor_ID INT AUTO_INCREMENT PRIMARY KEY,
-            Actor_Name VARCHAR(255) NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS Admin (
-            Admin_ID INT AUTO_INCREMENT PRIMARY KEY,
-            Admin_Name VARCHAR(255) NOT NULL,
-            Password VARCHAR(255) NOT NULL,
-            Email_ID VARCHAR(255) UNIQUE NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS Consumers (
-            Consumer_ID INT AUTO_INCREMENT PRIMARY KEY,
-            Email_ID VARCHAR(255) UNIQUE NOT NULL,
-            Password VARCHAR(255) NOT NULL,
-            DOB DATE,
-            isPremium BOOLEAN DEFAULT 0
-        );
-
-        -- M–M tables
-        CREATE TABLE IF NOT EXISTS Acts_in (
-            Movie_ID INT,
-            Actor_ID INT,
-            PRIMARY KEY(Movie_ID, Actor_ID),
-            FOREIGN KEY(Movie_ID) REFERENCES Movies(Movie_ID) ON DELETE CASCADE,
-            FOREIGN KEY(Actor_ID) REFERENCES Actors(Actor_ID) ON DELETE CASCADE
-        );
-
-        CREATE TABLE IF NOT EXISTS Views (
-            Movie_ID INT,
-            Consumer_ID INT,
-            PRIMARY KEY(Movie_ID, Consumer_ID),
-            FOREIGN KEY(Movie_ID) REFERENCES Movies(Movie_ID) ON DELETE CASCADE,
-            FOREIGN KEY(Consumer_ID) REFERENCES Consumers(Consumer_ID) ON DELETE CASCADE
-        );
-
-        CREATE TABLE IF NOT EXISTS Views_Actors (
-            Actor_ID INT,
-            Consumer_ID INT,
-            PRIMARY KEY(Actor_ID, Consumer_ID),
-            FOREIGN KEY(Actor_ID) REFERENCES Actors(Actor_ID) ON DELETE CASCADE,
-            FOREIGN KEY(Consumer_ID) REFERENCES Consumers(Consumer_ID) ON DELETE CASCADE
-        );
-
-        CREATE TABLE IF NOT EXISTS Manages (
-            Admin_ID INT,
-            Movie_ID INT,
-            PRIMARY KEY(Admin_ID, Movie_ID),
-            FOREIGN KEY(Admin_ID) REFERENCES Admin(Admin_ID) ON DELETE CASCADE,
-            FOREIGN KEY(Movie_ID) REFERENCES Movies(Movie_ID) ON DELETE CASCADE
-        );
-
-        CREATE TABLE IF NOT EXISTS Manages_details (
-            Admin_ID INT,
-            Actor_ID INT,
-            PRIMARY KEY(Admin_ID, Actor_ID),
-            FOREIGN KEY(Admin_ID) REFERENCES Admin(Admin_ID) ON DELETE CASCADE,
-            FOREIGN KEY(Actor_ID) REFERENCES Actors(Actor_ID) ON DELETE CASCADE
-        );
-        `;
+        await connection.query(`CREATE DATABASE IF NOT EXISTS \`${database}\`;`);
+        await connection.query(`USE \`${database}\`;`);
+        console.log(`Database ${database} created or already exists.`);
 
         await connection.query(createTablesSQL);
+        // A database made before admins could choose an age
+        if (columns.length > 0 && !columns.some((column) => column.name === 'Min_Age')) {
+            await connection.query('ALTER TABLE Movies ADD COLUMN Min_Age TINYINT');
+            console.log('Added the column Min_Age to Movies.');
+        }
         console.log('Tables created successfully.');
-
+        console.log('Setup complete. Next: node seedAccounts.js');
+    } finally {
         await connection.end();
-        console.log('Setup complete. You can now connect your backend to this database.');
-    } catch (err) {
-        console.error('Error setting up database:', err);
     }
 }
 
+if (require.main === module) runScript(setup);
 
-setup();
+module.exports = { setup };

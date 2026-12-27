@@ -5,28 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CineSphere</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/header.css">
+    <script src="js/app.js" data-page="consumer" data-scripts="confirmation.js"></script>
     <link rel="shortcut icon" href="./main logo favicon img/new_trial.png" type="image/x-icon">
 </head>
 <body>
-<nav class="navbar" style="padding-bottom: 15px;padding-top: 15px;border-bottom-width: 0px;height: 70px;">
-        <div class="nav-container">
-            <div class="nav-left">
-                <div class="logo">
-                    <a href="./index.html">
-                        <img src="Logo/cinesphere-high-resolution-logo-transparent_updated.png" alt="CineSphere Logo">
-                    </a>
-                </div>
-            </div>
-        </div>
-    </nav>
-
     <main class="confirmation-container">
         
         <section class="confirmation-message">
             <div class="success-icon">🎉</div>
             <h1>Welcome to CineSphere!</h1>
             <br>
-            <p class="confirmation-text">Your account has been created successfully and your membership has started.</p>
+            <p class="confirmation-text">Your Premium membership has started.</p>
             
             <div class="confirmation-details">
                 <div class="detail-item">
@@ -39,52 +29,22 @@
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Payment method:</span>
-                    <span class="detail-value upi-id">UPI (yourname@upi)</span>
+                    <span class="detail-value">Demo (no money taken)</span>
                 </div>
             </div>
 
             <a href="main.html" class="start-watching-btn">Get Started</a>
 
             <div class="help-section">
-                <p>Need help? <a href="#">Contact Customer Service</a></p>
+                <p><a href="./userprofile/userprofile.html">See your profile</a></p>
             </div>
         </section>
     </main>
 
     <footer class="confirmation-footer">
         <p>© 2025 CineSphere. All rights reserved.</p>
-        <div class="footer-links">
-            <a href="#">Terms of Use</a>
-            <a href="#">Privacy Policy</a>
-            <a href="#">Help Center</a>
-        </div>
     </footer>
 
-    <script>
-        const upiData = sessionStorage.getItem("userUpiData");
-        if (upiData) {
-            try {
-                const { upiId } = JSON.parse(upiData);
-                if (upiId) {
-                    document.querySelector(".upi-id").textContent = `UPI (${upiId})`;
-                }
-            } catch (err) {
-                console.error("Error parsing UPI data:", err);
-            }
-        }
-
-
-        // Set today's date as billing start
-        const billingDateEl = document.getElementById("billing-date");
-        const today = new Date();
-        const formattedDate = today.toLocaleDateString("en-GB"); // Format: DD/MM/YYYY
-        billingDateEl.textContent = formattedDate;
-
-        const user = JSON.parse(localStorage.getItem("user"));
-        user.role = "PremiumUser";
-        localStorage.setItem('user', JSON.stringify(user));
-
-    </script>
     
 </body>
 </html>

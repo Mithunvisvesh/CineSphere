@@ -3,188 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>User Profile</title>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <title>My Profile | CineSphere</title>
+  <link rel="stylesheet" href="../css/header.css">
+  <link rel="stylesheet" href="../css/dialog.css">
   <link rel="stylesheet" href="userprofile.css">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
-  <script src="https://kit.fontawesome.com/your-code.js" crossorigin="anonymous"></script>
+  <script src="../js/app.js" data-page="member" data-scripts="js/movies.js userprofile/userprofile.js"></script>
   <link rel="shortcut icon" href="../main logo favicon img/new_trial.png" type="image/x-icon">
 </head>
-
 <body>
-<header>
-  <div class="logo-container">
-    <div class="logo">
-      <a href="../main.html"><img src="../Logo/cinesphere-high-resolution-logo-nobg_updated.png" alt=""></a>
-    </div>
-  </div>
-  <div class="nav-links">
-    <span class="watch-nav"><a href="../watchlist/watchList.html" id="adminwhlink"><p id="adminwh">Watchlist</p></a></span>
-    <div class="action">
-      <div class="profile" onclick="menuToggle()">
-        <img src="" alt="Profile Image">
+  <main>
+    <section class="card who">
+      <img id="mainpic" src="../Logo/user.png" alt="">
+      <div>
+        <h1 id="userName1"></h1>
+        <p id="userStatus"></p>
       </div>
-       <div class="menu">
-        <h3 id="userName">Username <br><span>Student</span></h3>
-        <ul>
-          <li><img src="../Logo/user.png"><a href="#">My profile</a></li>
-          <li><img src="../Logo/edit.png"><a href="../profile/index.html">Edit profile</a></li>
-          <div id="rating"><li><img src="../Logo/star.png" class="yourrating"><a href="../yourrating.html" class="yourrating"><p class="yourrating">Your rating</p></a></li></div>
-<li>
-  <img src="../Logo/bookmark.png">
-  <a href="../watchlist/watchList.html" id="dropdownWatchHourLink">
-    <p id="logoWatchlist">Your watchlist</p>
-  </a>
-</li>
-          <li><img src="../Logo/settings.png"><a href="../profile/index.html">Settings</a></li>
-          <li><img src="../Logo/question.png"><a href="../index.html#contact">Help</a></li>
-          <li><img src="../Logo/log-out.png"><a href="../login.html">Logout</a></li>
-        </ul>
+      <div class="actions">
+        <a class="button main" href="../profile/index.html">Edit Profile</a>
+        <a class="button" id="upgradeLink" href="../payment.html" hidden>Go Premium</a>
+        <button type="button" class="button" id="shareBtn">Share CineSphere</button>
       </div>
-    </div>
-  </div>
-</header>
+      <p id="message" role="status"></p>
+    </section>
 
-<div class="profile-container">
-  <div class="profile-left">
-    <img src="../watchlist/img/Rowan Atkinson.jpeg" alt="Profile Photo" id="mainpic">
+    <nav class="numbers" aria-label="Your lists">
+      <a class="admin-only" href="../main.html" hidden><strong class="count-movies">–</strong><span>Movies to manage</span></a>
+      <a class="admin-only" href="../watch%20hours/index.html" hidden><strong>Sample</strong><span>Watch hours</span></a>
+      <a class="consumer-only" href="../yourrating.html"><strong class="count-ratings">–</strong><span>Ratings</span></a>
+      <a class="consumer-only" href="../watchlist/watchList.html"><strong class="count-watchlist">–</strong><span>Watchlist</span></a>
+      <a class="consumer-only" href="../watchlist/watchList.html"><strong class="count-favorites">–</strong><span>Favorites</span></a>
+    </nav>
 
-    <div class="profile-info">
-      <h2 id="userName1">Username</h2>
-      <p id="joined">📅 Joined Apr 2025</p>
-      <button class="edit-btn"><a href="../profile/">Edit Profile</a></button>
-      <div class="user-status">
-        <span id="userStatus">Freemium User</span>
-        <div class="stars" id="starRating">
-          <i class="fas fa-star"></i>
-        </div>
-      </div>
-    </div>
-  </div>
+    <section class="card">
+      <h2>Account</h2>
+      <dl id="accountInfo"></dl>
+    </section>
 
-  <div class="profile-right">
-    <div class="icons">
-      <i class="fas fa-cog" title="Settings" onclick="toggleSettingsDropdown()"></i>
-      <div id="settingsDropdown" class="dropdown-content">
-        <button onclick="window.location.href='../profile/index.html'">Account Settings</button>
-        <button onclick="toggleSideCard()">Toggle Sidebar</button>
-      </div>
-      <div class="share-container">
-        <i class="fas fa-share-alt" title="Share" onclick="toggleShareDropdown()"></i>
-        <div id="shareDropdown" class="dropdown-content">
-          <button id="copyLinkBtn">Copy Link</button>
-          <button onclick="shareToTwitter()">Share to Twitter</button>
-          <button onclick="shareToFacebook()">Share to Facebook</button>
-        </div>
-      </div>
-    </div>
-    <div class="grid-boxes">
-      <div class="box"><span>Ratings</span><span><p id="ratings">0</p></span></div>
-      <div class="box"><span>Watchlist</span><span><p id="watchlist">1</p></span></div>
-      <div class="box"><span>Lists</span><span><p id="lists">0</p></span></div>
-      <div class="box more-btn" id="moreBtn" onclick="toggleSideCard()"><span>More</span><span>→</span></div>
-    </div>
-  </div>
-</div>
+    <section class="card">
+      <h2>Look of this page</h2>
+      <label>Theme
+        <select id="theme">
+          <option value="light">Light cards</option>
+          <option value="dark">Dark cards</option>
+          <option value="system">Same as this device</option>
+        </select>
+      </label>
+    </section>
 
-<div class="info-box">
-  <strong>Welcome to your new profile</strong><br>
-  <div class="social-links">
-    <span>Follow us:</span>
-    <a href="#" class="social-icon"><i class="fab fa-facebook"></i></a>
-    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
-    <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
-    <a href="#" class="social-icon"><i class="fab fa-youtube"></i></a>
-  </div>
-</div>
-
-<div class="section">
-  <div class="text">
-    <h2>Ratings</h2>
-    <span class="status-text">Your ratings are public.</span>
-    <a href="#" class="edit-link" onclick="openModal('ratingsModal')">Edit</a>
-    <a href="../main.html" class="btn">Browse popular movies</a>
-  </div>
-  <div class="count" id="count2">0</div>
-</div>
-
-<div class="section">
-  <div class="text">
-    <h2  id="wh" class="color">Watchlist</h2>
-   <span id="watchlistStatus" class="color">Your Watchlist is public. <a href="#" class="edit" onclick="openModal('watchlistModal')">Edit</a></span>
-
-    <div id="addlink"></div>
-  </div>
-  <div class="count" id="count">0</div>
-</div>
-
-<div class="checkin-section" id="checkin">
-  <h2>Friends Who Checked In</h2>
-  <div class="checkin-friends"></div>
-</div>
-
-<div class="friend-popup-container">
-  <div class="friend-popup">
-    <button class="close-friend-popup">&times;</button>
-    <img src="" class="friend-popup-avatar" alt="Friend Avatar">
-    <h3 class="friend-popup-name">Friend Name</h3>
-    <p class="friend-popup-status">Status: <span>Unknown</span></p>
-    <p class="friend-popup-last-checkin">Last Check-in: <span>Never</span></p>
-  </div>
-</div>
-
-<div class="side-card" id="sideCard">
-  <div class="card-content">
-    <button class="close-side-card" onclick="toggleSideCard()">&times;</button>
-    <h3>More Options</h3>
-    
-    <div class="more-option" onclick="showThemeOption()">
-      <i class="fas fa-moon"></i>
-      <span>Theme Settings</span>
-    </div>
-    
-    <div class="more-option" onclick="showPrivacySettings()">
-      <i class="fas fa-lock"></i>
-      <span>Privacy Settings</span>
-    </div>
-    
-    <div class="more-option" onclick="showAccountInfo()">
-      <i class="fas fa-user-cog"></i>
-      <span>Account Information</span>
-    </div>
-    
-    <div class="content-display" id="sideCardContent">
-      <!-- Content will be displayed here -->
-    </div>
-  </div>
-</div>
-
-<div id="ratingsModal" class="privacy-modal">
-  <div class="modal-content">
-    <h3>Change Ratings Visibility</h3><br>
-    <div class="modal-options">
-      <label><input type="radio" name="ratings" value="public" id="ratingsPublic" /> Make Public</label>
-      <label><input type="radio" name="ratings" value="private" id="ratingsPrivate" /> Make Private</label>
-    </div>
-    <button onclick="saveRatingsVisibility()">Save</button>
-    <button onclick="closeModal('ratingsModal')">Cancel</button>
-  </div>
-</div>
-
-<div id="watchlistModal" class="privacy-modal">
-  <div class="modal-content">
-    <h3>Change Watchlist Visibility</h3><br>
-    <div class="modal-options">
-      <label><input type="radio" name="watchlist" value="public" id="watchlistPublic" /> Make Public</label>
-      <label><input type="radio" name="watchlist" value="private" id="watchlistPrivate" /> Make Private</label>
-    </div>
-    <button onclick="saveWatchlistVisibility()">Save</button>
-    <button onclick="closeModal('watchlistModal')">Cancel</button>
-  </div>
-</div>
-
-<div id="toast">Link copied!</div>
-
-<script src="userprofile.js"></script>
+    <section class="card consumer-only">
+      <h2>Friends who checked in</h2>
+      <p>Sample people: CineSphere has no friends feature.</p>
+      <div class="friends"></div>
+    </section>
+  </main>
 </body>
 </html>

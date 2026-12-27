@@ -1,20 +1,14 @@
 //routes/actors.js
 const express = require('express');
 const router = express.Router();
-const db = require('../db');
+const { requireLogin } = require('../middleware/auth');
+const { openMovie, actorsOf } = require('../access');
 
 // GET actors for a specific movie
-router.get('/movie/:movieId', async (req, res) => {
-  const movieId = req.params.movieId;
+router.get('/movie/:movieId', requireLogin, async (req, res) => {
   try {
-    const [actors] = await db.query(
-      `SELECT a.Actor_ID, a.Actor_Name
-       FROM Actors a
-       JOIN Acts_in ai ON a.Actor_ID = ai.Actor_ID
-       WHERE ai.Movie_ID = ?`,
-      [movieId]
-    );
-    res.json(actors);
+    const movie = await openMovie(req, res, 'Movie_ID', req.params.movieId);
+    if (movie) res.json(await actorsOf(movie.Movie_ID));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });

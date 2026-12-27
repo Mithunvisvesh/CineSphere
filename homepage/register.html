@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title> CineSphere </title>
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
     <link rel="stylesheet" href="./login_register_Styles.css">
+    <script src="js/app.js"></script>
     <script src="login_register_Script.js"></script>
     <link rel="shortcut icon" href="./main logo favicon img/new_trial.png" type="image/x-icon">
 </head>
@@ -16,30 +16,30 @@
 
 
    <div class="form-box login">
-    <form action="">
+    <form id="register-form">
         <h1>Register</h1>
         <div class="input-box">
-            <input type="text" id = "register-username" placeholder="Username" title="Username must be 3-15 characters, and can only include letters, numbers, underscores, and spaces." required>
-            <i class='bx bxs-user'></i>
+            <input type="text" id = "register-username" placeholder="Username" aria-label="Username" title="Username must be 3-15 characters, and can only include letters, numbers, underscores, and spaces." required>
+            <i><img src="Logo/user.png" alt="" width="20" height="20"></i>
         </div>
         <div class="input-box">
-            <input type="email" id = "register-email" placeholder="Email" title="Enter a valid email address (e.g., example@mail.com)." required>
-            <i class='bx bxl-gmail'></i>
+            <input type="email" id = "register-email" placeholder="Email" aria-label="Email" autocomplete="username" title="Enter a valid email address (e.g., example@mail.com)." required>
+            <i><img src="Logo/envelope.png" alt="" width="20" height="20"></i>
         </div>
         <div class="input-box">
-            <input type="date" id = "register-date" placeholder="DOB" title="Enter your DOB." style="color: #adb5bd;" required>
+            <input type="date" id = "register-date" placeholder="DOB" aria-label="Date of birth" title="Enter your DOB." style="color: #adb5bd;" required>
             <i class=''></i>
         </div>
         <div class="input-box">
-            <input type="password" id = "register-password" placeholder="Password" title="Password must be at least 8 characters long, with uppercase, lowercase, number, and special character." required>
-            <i class='bx bxs-lock-alt'></i>
+            <input type="password" id = "register-password" placeholder="Password" aria-label="Password" autocomplete="new-password" title="Password must be at least 8 characters long, with uppercase, lowercase, number, and special character." required>
+            <i><img src="Logo/lock.svg" alt="" width="20" height="20"></i>
         </div>
         <div class="input-box">
-            <input type="password" id = "confirm-password" placeholder="Re-enter Password" title="Password must be at least 8 characters long, with uppercase, lowercase, number, and special character." required>
-            <i class='bx bxs-lock-alt'></i>
+            <input type="password" id = "confirm-password" placeholder="Re-enter Password" aria-label="Re-enter password" autocomplete="new-password" title="Password must be at least 8 characters long, with uppercase, lowercase, number, and special character." required>
+            <i><img src="Logo/lock.svg" alt="" width="20" height="20"></i>
         </div>
         <div class="input-area">
-            <select id="register-plan" required title="Plans should be either Freemium or Premium.">
+            <select id="register-plan" aria-label="Plan" required title="Plans should be either Freemium or Premium.">
               <option value="" class="colorchange">Select a Plan</option>
               <option value="Freemium" class="colorchange">Freemium</option>
               <option value="Premium" class="colorchange">Premium</option>
@@ -48,8 +48,8 @@
           </div>
           
 
-        <p id = "toggleText" style="color: red"> </p>
-        <button onclick ="register(event)" type="submit" class="btn">Register</button>
+        <p id = "toggleText" role="alert" style="color: red"> </p>
+        <button type="submit" class="btn">Register</button>
 
         
         <p class="login-link">

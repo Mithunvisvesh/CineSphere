@@ -1,38 +1,37 @@
 const jwt = require('jsonwebtoken');
+const { findAdmin } = require('../accounts');
 
-function authMiddleware(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // "Bearer <token>"
-
-  if (!token) return res.status(401).json({ error: 'Access denied. No token.' });
-
-  try {
-    const verified = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = verified; // attach payload (id, role) to req
-    next();
-  } catch (err) {
-    return res.status(403).json({ error: 'Invalid token' });
-  }
+function signToken(payload) {
+  return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '2h' });
 }
 
-function authenticateAdmin(req, res, next) {
-  const authHeader = req.headers["authorization"];
-  if (!authHeader) return res.status(401).json({ msg: "No token provided" });
-
-  const token = authHeader.split(" ")[1];
-  if (!token) return res.status(401).json({ msg: "Invalid token format" });
+// Puts the token's payload (id and role) on req.user, or answers 401.
+function requireLogin(req, res, next) {
+  const [scheme, token] = (req.headers['authorization'] || '').split(' '); // "Bearer <token>"
+  if (scheme !== 'Bearer' || !token) return res.status(401).json({ error: 'Please log in' });
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (decoded.role !== "admin") {
-      return res.status(403).json({ msg: "Access denied" });
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+  } catch (err) {
+    return res.status(401).json({ error: 'Your login has expired. Please log in again.' });
+  }
+  next();
+}
+
+function requireRole(role) {
+  return [requireLogin, async (req, res, next) => {
+    if (req.user.role !== role) return res.status(403).json({ error: 'Access denied' });
+    // A deleted admin loses access at once, not when the token runs out
+    if (role === 'admin' && !(await findAdmin(req.user.adminId))) {
+      return res.status(401).json({ error: 'This account no longer exists' });
     }
-    req.admin = decoded; // store admin payload
     next();
-  } catch (err) {
-    console.error("JWT error:", err);
-    res.status(401).json({ msg: "Invalid token" });
-  }
+  }];
 }
 
-module.exports = { authMiddleware, authenticateAdmin };
+module.exports = {
+  signToken,
+  requireLogin,
+  authMiddleware: requireRole('consumer'),
+  authenticateAdmin: requireRole('admin')
+};

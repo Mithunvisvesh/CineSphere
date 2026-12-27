@@ -1,0 +1,51 @@
+/* Pop-ups shared by the signed-in pages (js/movies.js) */
+.cs-dialog {
+    box-sizing: border-box;
+    margin: auto;
+    width: min(92vw, 440px);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    border: 0;
+    border-radius: 20px;
+    background: #EEEEEE;
+    color: #1f1f1f;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.cs-dialog.wide { width: min(94vw, 640px); }
+.cs-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.cs-dialog h3 { margin: 0 32px 12px 0; font-size: 1.35rem; overflow-wrap: anywhere; }
+.cs-dialog p { margin: 0 0 12px; }
+.cs-dialog .cs-close {
+    position: absolute; top: 14px; right: 16px;
+    width: 40px; height: 40px;
+    border: 0; background: none; color: inherit;
+    font-size: 1.8rem; line-height: 1; cursor: pointer;
+}
+.cs-dialog label { display: block; margin: 0 0 14px; font-weight: 500; }
+.cs-dialog label small { display: block; font-weight: 400; color: #555; }
+.cs-dialog input:not([type=checkbox]), .cs-dialog textarea, .cs-dialog select {
+    display: block; width: 100%; box-sizing: border-box; margin-top: 4px;
+    padding: 9px 12px; border: 1px solid #888; border-radius: 8px;
+    background: #fff; color: inherit; font: inherit;
+}
+.cs-dialog label.check { display: flex; align-items: center; gap: 10px; }
+.cs-dialog label.check input { width: 20px; height: 20px; margin: 0; }
+.cs-dialog .cs-error { min-height: 1.5em; color: #a11; font-weight: 500; }
+.cs-dialog .cs-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.cs-dialog .cs-actions button {
+    width: auto; height: auto; min-height: 44px; margin: 0; padding: 0 22px; border: 2px solid #B52B2B; border-radius: 45px;
+    background: #B52B2B; color: #fff; font: inherit; letter-spacing: normal; font-weight: 500; cursor: pointer;
+}
+.cs-dialog .cs-actions button.quiet { background: transparent; color: #8f1f1f; }
+.cs-dialog button:disabled { opacity: .6; cursor: default; }
+.cs-dialog :focus-visible, .stars-input button:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
+
+/* The five stars used to rate a movie */
+.stars-input { display: inline-flex; }
+.stars-input button {
+    border: 0; background: none; padding: 0 4px; min-width: 40px; min-height: 44px;
+    color: #8a6d00; font-size: 2rem; line-height: 1; cursor: pointer;
+}
